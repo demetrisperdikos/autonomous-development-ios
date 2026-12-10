@@ -191,7 +191,7 @@ final class SceneVM: ObservableObject {
         furnitureNodes = []
         for f in game.furniture {
             let node = MeshFactory.furniture(f.kind)
-            let (w, h) = game.footprint(f)
+            let (w, h) = f.kind.size
             node.position = SCNVector3(CGFloat(f.gx) + CGFloat(w) * 0.5, CGFloat(f.floor) * MeshFactory.floorHeight, CGFloat(f.gy) + CGFloat(h) * 0.5)
             node.rotation = SCNVector4(0, 1, 0, CGFloat(f.rot) * Double.pi / 2)
             node.name = "furniture"
