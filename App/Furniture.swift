@@ -9,6 +9,18 @@ struct Furniture: Codable, Identifiable {
     var gy: Int
     var rot: Int = 0        // 0..3, 90° steps
     var seatTaken: [Bool] = []
+
+    /// Grid cells occupied at the current rotation.
+    func cells() -> [(Int, Int)] {
+        let (w, h) = kind.size
+        let rw = rot % 2 == 1 ? h : w
+        let rh = rot % 2 == 1 ? w : h
+        var out: [(Int, Int)] = []
+        for dy in 0..<rh {
+            for dx in 0..<rw { out.append((gx + dx, gy + dy)) }
+        }
+        return out
+    }
 }
 
 enum FurnitureKind: String, Codable, CaseIterable {
@@ -161,18 +173,6 @@ enum FurnitureKind: String, Codable, CaseIterable {
         case .stool: return 1
         default: return 0
         }
-    }
-
-    /// Grid cells occupied at the current rotation.
-    func cells() -> [(Int, Int)] {
-        let (w, h) = size
-        let rw = rot % 2 == 1 ? h : w
-        let rh = rot % 2 == 1 ? w : h
-        var out: [(Int, Int)] = []
-        for dy in 0..<rh {
-            for dx in 0..<rw { out.append((gx + dx, gy + dy)) }
-        }
-        return out
     }
 
     /// does it block walking?
