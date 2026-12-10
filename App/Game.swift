@@ -37,7 +37,7 @@ final class Game: ObservableObject {
 
     init() {
         // default tavern: 12x9 ground floor, walls around, one door
-        let f = TavernFloor(width: 12, depth: 9, built: true)
+        var f = TavernFloor(width: 12, depth: 9, built: true)
         f.walls = Array(repeating: Array(repeating: WallCell(kind: 0), count: 12), count: 9)
         f.walls[4][0] = WallCell(kind: 1)   // entrance on south wall
         floors = [f]
