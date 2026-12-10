@@ -8,7 +8,6 @@ struct Furniture: Codable, Identifiable {
     var gx: Int             // grid cell (lower-left corner)
     var gy: Int
     var rot: Int = 0        // 0..3, 90° steps
-    var occupiedSeats: [Int] = []   // seat indices on this furniture
     var seatTaken: [Bool] = []
 }
 
