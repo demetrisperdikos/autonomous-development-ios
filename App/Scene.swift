@@ -284,7 +284,7 @@ final class SceneVM: ObservableObject {
         }
     }
 
-    func self.updateCamera() {
+    func updateCamera() {
         let dist: CGFloat = 30
         let x = panOffset.x + dist * cos(yaw) * cos(pitch)
         let z = panOffset.y + dist * sin(yaw) * cos(pitch)
