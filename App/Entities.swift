@@ -31,6 +31,7 @@ final class Customer {
     var paid = 0
     var rounds = 0
     var arrived = false
+    var complained = false
     var node: SCNNode?   // set by scene
 
     init(name: String, appearance: Int, klass: Int) {
@@ -60,6 +61,7 @@ final class Order {
     var progress: Double = 0
     var done = false
     var delivered = false
+    var prepared = false
     var staff: StaffRuntime?
 
     init(item: MenuItem, customer: Customer, floor: Int = 0, atBar: Bool = false) {
@@ -85,6 +87,8 @@ final class StaffRuntime {
     var job: Job = .idle
     var order: Order?
     var timer: Double = 0
+    var path: [CGPoint] = []
+    var pathIndex = 0
 
     init(name: String, role: String, wage: Int) {
         self.name = name
