@@ -104,6 +104,7 @@ final class SceneVM: ObservableObject {
     let scene = SCNScene()
     var cameraNode = SCNNode()
     weak var game: Game?
+    weak var view: SCNView?
 
     private var floorNodes = [SCNNode]()
     private var furnitureNodes = [UUID: SCNNode]()
@@ -118,25 +119,25 @@ final class SceneVM: ObservableObject {
     var zoom: CGFloat = 1.0             // orthographic scale
     var panOffset = CGPoint.zero
 
-    var panGesture: some Gesture {
-        DragGesture(minimumDistance: 2)
-            .onChanged { v in
-                self.panOffset.x += Double(v.translation.width) * 0.01 / zoom
-                self.panOffset.y -= Double(v.translation.height) * 0.01 / zoom
-                self.self.updateCamera()
-            }
+    func panBy(dx: Double, dy: Double) {
+        panOffset.x += dx
+        panOffset.y += dy
+        updateCamera()
     }
 
-    var zoomGesture: some Gesture {
-        MagnificationGesture()
-            .onChanged { v in
-                self.zoom = max(0.5, min(3.0, self.zoom * Double(v)))
-                self.self.updateCamera()
-            }
+    func setZoom(_ z: CGFloat) {
+        zoom = max(0.5, min(3.0, z))
+        updateCamera()
     }
 
-    func attach(_ game: Game) {
+    func rotateBy(_ radians: Double) {
+        yaw += CGFloat(radians)
+        updateCamera()
+    }
+
+    func attach(_ game: Game, view: SCNView) {
         self.game = game
+        self.view = view
         buildScene()
         game.sceneTick = { [weak self] in self?.tick() }
     }
@@ -151,7 +152,7 @@ final class SceneVM: ObservableObject {
         cam.camera?.fieldOfView = 30
         cameraNode = cam
         scene.rootNode.addChildNode(cam)
-        self.self.updateCamera()
+        updateCamera()
 
         let sun = SCNNode()
         sun.light = SCNLight()
