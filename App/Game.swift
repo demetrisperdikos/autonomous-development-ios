@@ -27,6 +27,7 @@ final class Game: ObservableObject {
 
     @Published var customers = [Customer]()
     @Published var orders = [Order]()
+    @Published var selected: Furniture?
 
     // day accounting
     var dayRevenue = 0
