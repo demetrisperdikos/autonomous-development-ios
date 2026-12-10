@@ -1,0 +1,259 @@
+import Foundation
+import SwiftUI
+
+/// Simulation: customers, staff, orders, money, day cycle. Driven by a timer.
+final class Simulation {
+    weak var game: Game?
+    private var timer: Timer?
+    private var spawnAccumulator: Double = 0
+
+    func start(_ game: Game) {
+        self.game = game
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+            self?.step()
+        }
+    }
+
+    func stop() { timer?.invalidate(); timer = nil }
+
+    private func step() {
+        guard let game = game else { return }
+        let dt = 1.0 / 30.0
+        game.tick(dt: dt)
+        if game.open {
+            spawn(dt)
+            updateCustomers(dt)
+            updateStaff(dt)
+        }
+        game.sceneTick?()
+    }
+
+    // ---------- spawning ----------
+    private func spawn(_ dt: Double) {
+        guard let game = game else { return }
+        let rate = 0.02 + Double(game.prestige) * 0.004   // customers per second
+        spawnAccumulator += rate * dt * Double(game.speed)
+        while spawnAccumulator >= 1.0 {
+            spawnAccumulator -= 1.0
+            if game.customers.count < game.capacity() {
+                spawnCustomer()
+            }
+        }
+    }
+
+    private func spawnCustomer() {
+        guard let game = game else { return }
+        let names = ["Aldric", "Bran", "Cett", "Dunstan", "Eadric", "Fina", "Godwin", "Hilda",
+                     "Ivo", "Jarrow", "Kenna", "Leofric", "Maud", "Oswin", "Rolf", "Sibyl",
+                     "Tynmar", "Wulf", "Ymma", "Aelfric", "Beorna", "Cynric", "Edburh", "Flook",
+                     "Guthrun", "Healfdene", "Offa", "Thrym", "Weorth", "Wyn"]
+        let name = names.randomElement() ?? "Wanderer"
+        let klass = Int.random(in: 0...2)
+        let c = Customer(name: name, appearance: Int.random(in: 0...5), klass: klass)
+        // entrance: first door on floor 0
+        let door = findDoor(floor: 0)
+        if let d = door {
+            c.pos = CGPoint(x: Double(d.gx) + 0.5, z: Double(d.gy) + 0.5)
+        } else {
+            c.pos = CGPoint(x: 0.5, z: 0.5)
+        }
+        c.state = .entering
+        game.customers.append(c)
+        game.dayCustomers += 1
+    }
+
+    private func findDoor(floor: Int) -> (gx: Int, gy: Int)? {
+        guard let game = game, let f = game.floor(floor) else { return nil }
+        for gy in 0..<f.depth {
+            for gx in 0..<f.width {
+                if f.walls[gy][gx].kind == 1 { return (gx, gy) }
+            }
+        }
+        return nil
+    }
+
+    // ---------- customers ----------
+    private func updateCustomers(_ dt: Double) {
+        guard let game = game else { return }
+        var i = 0
+        while i < game.customers.count {
+            let c = game.customers[i]
+            c.timer += dt * Double(game.speed)
+            switch c.state {
+            case .entering:
+                // walk to the middle of the room, then look for a seat
+                if c.timer > 1.0 {
+                    c.state = .seekingSeat
+                    c.timer = 0
+                }
+            case .seekingSeat:
+                if let seat = findSeat(c) {
+                    c.seat = seat
+                    c.state = .walkingToSeat
+                    c.timer = 0
+                } else if c.timer > 8 {
+                    // no seat: leave annoyed
+                    c.state = .leaving
+                    c.timer = 0
+                }
+            case .walkingToSeat:
+                if walkToward(c, target: seatPoint(c.seat!), dt) {
+                    c.state = .ordering
+                    c.timer = 0
+                }
+            case .ordering:
+                if c.timer > 1.5 {
+                    if let order = makeOrder(c) {
+                        game.orders.append(order)
+                        c.order = order
+                        c.state = .waiting
+                        c.timer = 0
+                    } else {
+                        c.state = .complaining
+                        c.timer = 0
+                    }
+                }
+            case .waiting:
+                if let order = c.order, order.delivered {
+                    c.state = .consuming
+                    c.timer = 0
+                } else if c.timer > c.patience {
+                    c.state = .complaining
+                    c.timer = 0
+                }
+            case .consuming:
+                if c.timer > 4.0 {
+                    c.state = .paying
+                    c.timer = 0
+                }
+            case .paying:
+                if let order = c.order {
+                    game.earn(order.item.price)
+                    c.paid = order.item.price
+                }
+                c.state = .leaving
+                c.timer = 0
+            case .complaining:
+                if c.timer > 2.0 {
+                    c.state = .leaving
+                    c.timer = 0
+                }
+            case .leaving:
+                if walkToward(c, target: doorPoint(), dt) {
+                    game.customers.remove(at: i)
+                    continue
+                }
+            }
+            i += 1
+        }
+    }
+
+    private func findSeat(_ c: Customer) -> Furniture? {
+        guard let game = game else { return nil }
+        let seatables = game.furniture.filter { $0.kind.seatCount > 0 }
+        for f in seatables {
+            for idx in 0..<f.kind.seatCount {
+                if !f.seatTaken.contains(where: { $0 }) || idx >= f.seatTaken.count {
+                    // mark taken
+                    if idx < f.seatTaken.count { f.seatTaken[idx] = true } else { f.seatTaken.append(true) }
+                    return f
+                }
+            }
+        }
+        return nil
+    }
+
+    private func seatPoint(_ f: Furniture?) -> CGPoint {
+        guard let f = f, let game = game else { return CGPoint(x: 2, y: 2) }
+        let (w, h) = game.footprint(f)
+        let idx = min(f.seatTaken.firstIndex(of: true) ?? 0, max(0, f.kind.seatCount - 1))
+        // seat positions spread along the furniture
+        let sx = Double(f.gx) + (idx % w) + 0.5
+        let sz = Double(f.gy) + (idx / w) + 0.5
+        return CGPoint(x: sx, z: sz)
+    }
+
+    private func doorPoint() -> CGPoint {
+        if let d = findDoor(floor: 0) {
+            return CGPoint(x: Double(d.gx) + 0.5, z: Double(d.gy) + 0.5)
+        }
+        return CGPoint(x: 0.5, z: 0.5)
+    }
+
+    private func walkToward(_ c: Customer, target: CGPoint, dt: Double) -> Bool {
+        let speed = 1.6 * dt * Double(game?.speed ?? 1)
+        let dx = target.x - c.pos.x
+        let dz = target.z - c.pos.z
+        let dist = sqrt(dx * dx + dz * dz)
+        if dist < speed {
+            c.pos = target
+            c.heading = atan2(dz, dx)
+            return true
+        }
+        c.pos.x += dx / dist * speed
+        c.pos.z += dz / dist * speed
+        c.heading = atan2(dz, dx)
+        return false
+    }
+
+    private func makeOrder(_ c: Customer) -> Order? {
+        guard let game = game else { return nil }
+        let drinks = menu.filter { !$0.isFood }
+        let foods = menu.filter { $0.isFood }
+        var candidates = c.prefersFood ? foods : drinks
+        if candidates.isEmpty { candidates = menu }
+        // filter by budget and supply
+        let affordable = candidates.filter { $0.price <= c.budget && supplyCount(game, $0.supplyKey) > 0 }
+        let item = affordable.randomElement() ?? candidates.first
+        guard let item = item else { return nil }
+        // consume supply
+        consumeSupply(game, item.supplyKey)
+        let order = Order(item: item, customer: c)
+        order.atBar = !item.isFood   // drinks at bar, food at kitchen
+        return order
+    }
+
+    private func supplyCount(_ game: Game, _ key: String) -> Int {
+        switch key {
+        case "ale": return game.supply.ale
+        case "wine": return game.supply.wine
+        case "mead": return game.supply.mead
+        case "bread": return game.supply.bread
+        case "stew": return game.supply.stew
+        default: return game.supply.pie
+        }
+    }
+
+    private func consumeSupply(_ game: Game, _ key: String) {
+        switch key {
+        case "ale": game.supply.ale -= 1
+        case "wine": game.supply.wine -= 1
+        case "mead": game.supply.mead -= 1
+        case "bread": game.supply.bread -= 1
+        case "stew": game.supply.stew -= 1
+        default: game.supply.pie -= 1
+        }
+    }
+
+    // ---------- staff ----------
+    private func updateStaff(_ dt: Double) {
+        guard let game = game else { return }
+        let speedMult = game.research.fasterStaff ? 1.25 : 1.0
+        for order in game.orders where !order.done {
+            let hasStaff = game.staff.contains { $0.role == (order.atBar ? "bartender" : "waitress") }
+            if !hasStaff { continue }
+            order.progress += dt * Double(game.speed) * speedMult * (order.item.isFood ? 0.5 : 0.8)
+            if order.progress >= Double(order.item.price) {
+                order.done = true
+                order.delivered = true
+            }
+        }
+        // free seats of paying customers
+        for c in game.customers where c.state == .paying || c.state == .leaving || c.state == .complaining {
+            if let seat = c.seat, let idx = seat.seatTaken.firstIndex(of: true) {
+                seat.seatTaken[idx] = false
+                c.seat = nil
+            }
+        }
+    }
+}
