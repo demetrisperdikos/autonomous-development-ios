@@ -37,6 +37,7 @@ final class Game: ObservableObject {
     var sceneTick: (() -> Void)?   // set by the SceneKit view
 
     init() {
+        if load() { return }
         // default tavern: 12x9 ground floor, walls around, one door
         var f = TavernFloor(width: 12, depth: 9, built: true)
         f.walls = Array(repeating: Array(repeating: WallCell(kind: 0), count: 12), count: 9)
@@ -321,9 +322,10 @@ final class Game: ObservableObject {
         }
     }
 
-    func load() {
+    @discardableResult
+    func load() -> Bool {
         guard let encoded = UserDefaults.standard.data(forKey: "tavernSave"),
-              let data = try? JSONDecoder().decode(SaveData.self, from: encoded) else { return }
+              let data = try? JSONDecoder().decode(SaveData.self, from: encoded) else { return false }
         gold = data.gold; day = data.day; minutes = data.minutes; open = data.open
         floors = data.floors; furniture = data.furniture; stairs = data.stairs
         supply = data.supply; research = data.research

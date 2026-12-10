@@ -215,7 +215,7 @@ final class Simulation {
 
     private func barPoint() -> CGPoint {
         guard let game = game else { return CGPoint(x: 2, z: 2) }
-        if let bar = game.furniture.first(where: { $0.kind.name == "Bar Counter" }) {
+        if let bar = game.furniture.first(where: { $0.kind == .barCounter }) {
             return CGPoint(x: Double(bar.gx) + 0.5, z: Double(bar.gy) + 0.5)
         }
         return CGPoint(x: 2, z: 2)
