@@ -15,4 +15,11 @@ Assets: App/Assets.xcassets/AppIcon.appiconset/ 1 files
 
 ## Notes
 
-- none yet: write one note per feature (wiki/<feature>.md, first line "status: todo|building|done").
+- [[bugs]] — Bugs
+- [[decisions]] — Decisions
+- [[models]] (todo)
+- [[save]] (todo)
+- [[scene-camera]] (todo)
+- [[simulation]] (todo)
+- [[tavern-grid]] (todo)
+- [[ui]] (todo)
