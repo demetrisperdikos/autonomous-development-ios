@@ -170,7 +170,7 @@ enum FurnitureKind: String, Codable, CaseIterable {
         let rh = rot % 2 == 1 ? w : h
         var out: [(Int, Int)] = []
         for dy in 0..<rh {
-            for dx in 0..<rw { out.append((gx + dx, gy + dy)) }
+            for dx in 0..<rw { out.append((self.gx + dx, self.gy + dy)) }
         }
         return out
     }

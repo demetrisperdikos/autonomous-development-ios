@@ -37,7 +37,7 @@ enum MeshFactory {
     }
 
     static func cyl(_ r: CGFloat, _ h: CGFloat, _ m: SCNMaterial, segments: Int = 12) -> SCNNode {
-        let n = SCNNode(geometry: SCNCylinder(radius: r, height: h, radialSegmentCount: segments))
+        let n = SCNNode(geometry: SCNCylinder(radius: r, height: h, segmentCount: segments))
         n.geometry?.firstMaterial = m
         n.castsShadow = true
         return n
@@ -180,7 +180,7 @@ enum MeshFactory {
         post.position.y = 0.6
         let tap = cyl(0.05, 0.3, mat(brass, rough: 0.3, metal: 0.8))
         tap.position = SCNVector3(0, 1.0, 0.25)
-        tap.rotation = SCNVector4(1, 0, 0, .pi / 2)
+        tap.rotation = SCNVector4(1, 0, 0, Double.pi / 2)
         let handle = box(0.06, 0.25, 0.06, mat(fabricRed))
         handle.position = SCNVector3(0, 1.15, 0.3)
         return group(post, tap, handle)
@@ -269,7 +269,7 @@ enum MeshFactory {
         mattress.position.y = 0.42
         let blanket = box(width - 0.1, 0.1, 1.2, mat(fabricRed, rough: 0.9))
         blanket.position = SCNVector3(0, 0.5, 0.3)
-        let pillow = box(width * 0.6, 0.12, 0.4, mat(UIColor(white: 0.92), rough: 0.9))
+        let pillow = box(width * 0.6, 0.12, 0.4, mat(UIColor(white: 0.92, alpha: 1), rough: 0.9))
         pillow.position = SCNVector3(0, 0.52, -0.7)
         let head = box(width, 0.8, 0.1, mat(woodDark))
         head.position = SCNVector3(0, 0.4, -0.95)
@@ -318,7 +318,7 @@ enum MeshFactory {
         ring.position.y = 2.2
         var candles = [SCNNode]()
         for i in 0..<6 {
-            let a = Double(i) / 6.0 * .pi * 2
+            let a = Double(i) / 6.0 * Double.pi * 2
             let c = sphere(0.06, mat(candleGlow, emissive: UIColor(red: 1.0, green: 0.7, blue: 0.25, alpha: 1)))
             c.position = SCNVector3(CGFloat(cos(a)) * 0.45, 2.32, CGFloat(sin(a)) * 0.45)
             c.name = "flame"
@@ -374,7 +374,7 @@ enum MeshFactory {
     static func curtain() -> SCNNode {
         let rod = cyl(0.03, 0.8, mat(brass, rough: 0.3, metal: 0.8))
         rod.position = SCNVector3(0, 1.9, 0.05)
-        rod.rotation = SCNVector4(0, 0, 1, .pi / 2)
+        rod.rotation = SCNVector4(0, 0, 1, Double.pi / 2)
         let cloth = box(0.7, 1.2, 0.06, mat(fabricGreen, rough: 0.95))
         cloth.position = SCNVector3(0, 1.3, 0.06)
         return group(rod, cloth)
@@ -383,7 +383,7 @@ enum MeshFactory {
     static func shield() -> SCNNode {
         let face = cyl(0.3, 0.06, mat(iron, rough: 0.4, metal: 0.7), 8)
         face.position = SCNVector3(0, 1.6, 0.05)
-        face.rotation = SCNVector4(1, 0, 0, .pi / 2)
+        face.rotation = SCNVector4(1, 0, 0, Double.pi / 2)
         let boss = sphere(0.08, mat(brass, rough: 0.3, metal: 0.8))
         boss.position = SCNVector3(0, 1.6, 0.1)
         return group(face, boss)

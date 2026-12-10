@@ -16,7 +16,7 @@ struct SceneContainer: View {
     @ObservedObject var vm: SceneVM
 
     var body: some View {
-        SCNView(scene: vm.scene, options: [.antialiasingEnabled, .allowsCameraControl == false ? SCNOptions.anticipateEndEvent : []])
+        SCNView(frame: .zero, options: [.antialiasingEnabled])
             .gesture(vm.panGesture)
             .gesture(vm.zoomGesture)
             .onAppear { vm.attach(game) }
@@ -25,7 +25,7 @@ struct SceneContainer: View {
 
 final class SceneVM: ObservableObject {
     let scene = SCNScene()
-    let cameraNode = SCNNode()
+    var cameraNode = SCNNode()
     weak var game: Game?
 
     private var floorNodes = [SCNNode]()
@@ -36,7 +36,7 @@ final class SceneVM: ObservableObject {
     private var sunLight: SCNNode?
     private var ambientLight: SCNNode?
 
-    var yaw: CGFloat = .pi / 4          // isometric 45°
+    var yaw: CGFloat = Double.pi / 4          // isometric 45°
     var pitch: CGFloat = 0.6            // ~34°
     var zoom: CGFloat = 1.0             // orthographic scale
     var panOffset = CGPoint.zero
@@ -44,17 +44,17 @@ final class SceneVM: ObservableObject {
     var panGesture: some Gesture {
         DragGesture(minimumDistance: 2)
             .onChanged { v in
-                panOffset.x += Double(v.translation.width) * 0.01 / zoom
-                panOffset.y -= Double(v.translation.height) * 0.01 / zoom
-                updateCamera()
+                self.panOffset.x += Double(v.translation.width) * 0.01 / zoom
+                self.panOffset.y -= Double(v.translation.height) * 0.01 / zoom
+                self.updateCamera()
             }
     }
 
     var zoomGesture: some Gesture {
         MagnificationGesture()
             .onChanged { v in
-                zoom = max(0.5, min(3.0, zoom * Double(v)))
-                updateCamera()
+                self.zoom = max(0.5, min(3.0, self.zoom * Double(v)))
+                self.updateCamera()
             }
     }
 
@@ -66,21 +66,21 @@ final class SceneVM: ObservableObject {
 
     // ---------- scene construction ----------
     func buildScene() {
-        scene.background.contents = NSColor(red: 0.08, green: 0.09, blue: 0.14)
+        scene.background.contents = UIColor(red: 0.08, green: 0.09, blue: 0.14)
 
         let cam = SCNNode()
         cam.camera = SCNCamera()
-        cam.camera?.orthographic = true
+        cam.camera?.usesOrthographicProjection = true
         cam.camera?.fieldOfView = 30
         cameraNode = cam
         scene.rootNode.addChildNode(cam)
-        updateCamera()
+        self.updateCamera()
 
         let sun = SCNNode()
         sun.light = SCNLight()
         sun.light?.type = .directional
         sun.light?.intensity = 900
-        sun.light?.color = NSColor(red: 1.0, green: 0.9, blue: 0.75)
+        sun.light?.color = UIColor(red: 1.0, green: 0.9, blue: 0.75)
         sun.light?.castsShadow = true
         sunLight = sun
         scene.rootNode.addChildNode(sun)
@@ -89,7 +89,7 @@ final class SceneVM: ObservableObject {
         amb.light = SCNLight()
         amb.light?.type = .ambient
         amb.light?.intensity = 300
-        amb.light?.color = NSColor(red: 0.5, green: 0.55, blue: 0.7)
+        amb.light?.color = UIColor(red: 0.5, green: 0.55, blue: 0.7)
         ambientLight = amb
         scene.rootNode.addChildNode(amb)
 
@@ -144,7 +144,7 @@ final class SceneVM: ObservableObject {
                     // window: sill + glass
                     let sill = MeshFactory.box(MeshFactory.cell, 0.9, MeshFactory.cell, MeshFactory.mat(MeshFactory.stone))
                     sill.position = SCNVector3(CGFloat(gx) + 0.5, y + 0.45, CGFloat(gy) + 0.5)
-                    let glass = MeshFactory.box(MeshFactory.cell * 0.8, 1.0, 0.05, MeshFactory.mat(NSColor(red: 0.6, green: 0.75, blue: 0.9), 0.1, 0.2))
+                    let glass = MeshFactory.box(MeshFactory.cell * 0.8, 1.0, 0.05, MeshFactory.mat(UIColor(red: 0.6, green: 0.75, blue: 0.9), 0.1, 0.2))
                     glass.position = SCNVector3(CGFloat(gx) + 0.5, y + 1.6, CGFloat(gy) + 0.5)
                     g.addChildNode(sill); g.addChildNode(glass)
                 }
@@ -170,15 +170,15 @@ final class SceneVM: ObservableObject {
         return g
     }
 
-    func floorColor(_ m: Int) -> NSColor {
+    func floorColor(_ m: Int) -> UIColor {
         switch m {
         case 1: return MeshFactory.stone
-        case 2: return NSColor(red: 0.7, green: 0.68, blue: 0.62)
+        case 2: return UIColor(red: 0.7, green: 0.68, blue: 0.62)
         default: return MeshFactory.woodLight
         }
     }
 
-    func wallColor(_ m: Int) -> NSColor {
+    func wallColor(_ m: Int) -> UIColor {
         switch m {
         case 1: return MeshFactory.plaster
         case 2: return MeshFactory.wood
@@ -194,7 +194,7 @@ final class SceneVM: ObservableObject {
             let node = MeshFactory.furniture(f.kind)
             let (w, h) = game.footprint(f)
             node.position = SCNVector3(CGFloat(f.gx) + CGFloat(w) * 0.5, CGFloat(f.floor) * MeshFactory.floorHeight, CGFloat(f.gy) + CGFloat(h) * 0.5)
-            node.rotation = SCNVector4(0, 1, 0, CGFloat(f.rot) * .pi / 2)
+            node.rotation = SCNVector4(0, 1, 0, CGFloat(f.rot) * Double.pi / 2)
             node.name = "furniture"
             scene.rootNode.addChildNode(node)
             furnitureNodes[f.id] = node
@@ -230,7 +230,7 @@ final class SceneVM: ObservableObject {
         let dayFactor = max(0.0, min(1.0, Double(t) / 720.0))   // 0 at midnight, 1 at noon
         sunLight?.light?.intensity = CGFloat(300 + 600 * dayFactor)
         ambientLight?.light?.intensity = CGFloat(150 + 150 * dayFactor)
-        scene.background.contents = NSColor(red: 0.08 + 0.3 * CGFloat(dayFactor), green: 0.09 + 0.3 * CGFloat(dayFactor), blue: 0.14 + 0.3 * CGFloat(dayFactor))
+        scene.background.contents = UIColor(red: 0.08 + 0.3 * CGFloat(dayFactor), green: 0.09 + 0.3 * CGFloat(dayFactor), blue: 0.14 + 0.3 * CGFloat(dayFactor))
 
         // move people
         for c in game.customers {
@@ -264,8 +264,8 @@ final class SceneVM: ObservableObject {
 
     func hideWalls() {
         // hide walls whose normal points toward the camera (simple: hide south & east walls when yaw ~45°)
-        let hideSouth = yaw > 0 && yaw < .pi
-        let hideEast = yaw > .pi / 2 && yaw < .pi
+        let hideSouth = yaw > 0 && yaw < Double.pi
+        let hideEast = yaw > Double.pi / 2 && yaw < Double.pi
         for w in wallNodes {
             let p = w.position
             let isSouth = p.z < 1.0
@@ -280,18 +280,18 @@ final class SceneVM: ObservableObject {
             legL.rotation = moving ? SCNVector4(1, 0, 0, Float(sin(Double(phase) * 6) * 0.5)) : SCNVector4(1, 0, 0, 0)
         }
         if let legR = node.childNode(withName: "legR", recursively: false) {
-            legR.rotation = moving ? SCNVector4(1, 0, 0, Float(sin(Double(phase) * 6 + .pi) * 0.5)) : SCNVector4(1, 0, 0, 0)
+            legR.rotation = moving ? SCNVector4(1, 0, 0, Float(sin(Double(phase) * 6 + Double.pi) * 0.5)) : SCNVector4(1, 0, 0, 0)
         }
     }
 
-    func updateCamera() {
+    func self.updateCamera() {
         let dist: CGFloat = 30
         let x = panOffset.x + dist * cos(yaw) * cos(pitch)
         let z = panOffset.y + dist * sin(yaw) * cos(pitch)
         let y = dist * sin(pitch) + 4
         cameraNode.position = SCNVector3(x, y, z)
         cameraNode.look(at: SCNVector3(panOffset.x, 2, panOffset.y))
-        cameraNode.camera?.orthographic = true
+        cameraNode.camera?.usesOrthographicProjection = true
         cameraNode.camera?.fieldOfView = 30 / zoom
     }
 }
