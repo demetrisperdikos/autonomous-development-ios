@@ -1,0 +1,100 @@
+name: TestFlight
+# Builds the app on a Mac and sends it to TestFlight. Signing files live in this repo's encrypted secrets.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    # only when the agent says a chunk is ready (ios_build) or someone starts it by hand - not on every save
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'ios_build:')
+    runs-on: macos-26
+    timeout-minutes: 40
+    concurrency: { group: testflight-build, cancel-in-progress: false }
+    env:
+      PROFILE_UUID: 7460b9ab-5596-4cb6-ac65-cc07920638d9
+      BUNDLE_ID: com.demetrisperdikos.autonomousdevelopment
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$X" ]; then echo "No Xcode 26 on this runner:"; ls -d /Applications/Xcode*; exit 1; fi
+          sudo xcode-select -s "$X"; xcodebuild -version
+      - name: Signing
+        env:
+          P12_BASE64: ${{ secrets.P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.PROFILE_BASE64 }}
+        run: |
+          KC=$RUNNER_TEMP/build.keychain; KP=$(openssl rand -hex 12)
+          security create-keychain -p "$KP" "$KC"; security set-keychain-settings -lut 3600 "$KC"; security unlock-keychain -p "$KP" "$KC"
+          echo "$P12_BASE64" | base64 --decode > $RUNNER_TEMP/dist.p12
+          security import $RUNNER_TEMP/dist.p12 -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE_BASE64" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/$PROFILE_UUID.mobileprovision
+          rm -f $RUNNER_TEMP/dist.p12
+      - name: Project
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: Build
+        env: { TEAM_ID: "${{ secrets.TEAM_ID }}" }
+        run: |
+          BUILD=$((100 + GITHUB_RUN_NUMBER))
+          set -o pipefail
+          xcodebuild -project AutonomousDevelopment.xcodeproj -scheme AutonomousDevelopment -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -archivePath $RUNNER_TEMP/AutonomousDevelopment.xcarchive archive \
+            CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=$TEAM_ID CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER=$PROFILE_UUID CURRENT_PROJECT_VERSION=$BUILD 2>&1 | tee build.log | grep -E "error:|warning: .*deprecated|ARCHIVE" || true
+          test -d $RUNNER_TEMP/AutonomousDevelopment.xcarchive || { grep -E "error:" build.log | sort -u | head -80; exit 1; }
+          cat > $RUNNER_TEMP/export.plist <<PL
+          <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>$TEAM_ID</string>
+          <key>signingStyle</key><string>manual</string><key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$PROFILE_UUID</string></dict>
+          <key>uploadSymbols</key><true/></dict></plist>
+          PL
+          xcodebuild -exportArchive -archivePath $RUNNER_TEMP/AutonomousDevelopment.xcarchive -exportOptionsPlist $RUNNER_TEMP/export.plist -exportPath $RUNNER_TEMP/out
+          ls -l $RUNNER_TEMP/out
+      - name: Upload to TestFlight
+        env: { ASC_KEY_ID: "${{ secrets.ASC_KEY_ID }}", ASC_ISSUER_ID: "${{ secrets.ASC_ISSUER_ID }}", ASC_KEY_P8: "${{ secrets.ASC_KEY_P8 }}" }
+        run: |
+          security delete-keychain $RUNNER_TEMP/build.keychain || true
+          mkdir -p ~/.appstoreconnect/private_keys; printf '%s\n' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          xcrun altool --upload-app -f $RUNNER_TEMP/out/*.ipa -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee upload.log
+          rm -rf ~/.appstoreconnect
+          grep -qiE "UPLOAD SUCCEEDED|No errors uploading" upload.log
+      - name: Clean up
+        if: always()
+        run: security delete-keychain $RUNNER_TEMP/build.keychain || true; rm -rf ~/.appstoreconnect $RUNNER_TEMP/dist.p12
+
+  preview:
+    # runs the app in an iPhone simulator and records what it looks like, so the owner (and the agent) can see each build
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'ios_build:')
+    runs-on: macos-26
+    timeout-minutes: 30
+    concurrency: { group: testflight-preview, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); sudo xcode-select -s "$X"
+      - name: Build for simulator
+        run: |
+          brew install xcodegen >/dev/null && xcodegen generate
+          xcodebuild -project AutonomousDevelopment.xcodeproj -scheme AutonomousDevelopment -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 || { grep error: sim.log | head -40; exit 1; }
+      - name: Run and record
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];print(next(x["udid"] for r in sorted(d,reverse=True) if "iOS" in r for x in d[r] if x["name"].startswith("iPhone")))')
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
+          APP=$(find build/Build/Products -name '*.app' -maxdepth 3 | head -1); BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          xcrun simctl install "$UDID" "$APP"; mkdir -p preview
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force preview/clip.mp4 & REC=$!
+          xcrun simctl launch "$UDID" "$BID"; sleep 6; xcrun simctl io "$UDID" screenshot preview/shot1.png
+          sleep 6; xcrun simctl io "$UDID" screenshot preview/shot2.png; sleep 3
+          kill -INT $REC; wait $REC || true
+          xcrun simctl spawn "$UDID" log show --last 1m --predicate "process == \"AutonomousDevelopment\"" --style compact 2>/dev/null | grep -iE "fatal|error|crash" | head -20 > preview/log.txt || true
+          ls -l preview
+      - uses: actions/upload-artifact@v4
+        with: { name: preview, path: preview/, retention-days: 7 }
