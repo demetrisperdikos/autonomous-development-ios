@@ -92,11 +92,6 @@ final class Simulation {
                     c.state = .seekingSeat
                     c.timer = 0
                 }
-            case .sitting:
-                if c.timer > 1.0 {
-                    c.state = .ordering
-                    c.timer = 0
-                }
             case .seekingSeat:
                 if let seat = findSeat(c) {
                     c.seat = seat
@@ -104,12 +99,18 @@ final class Simulation {
                     c.timer = 0
                 } else if c.timer > 8 {
                     // no seat: leave annoyed
+                    // no seat: leave annoyed
                     c.state = .leaving
                     c.timer = 0
                 }
             case .walkingToSeat:
                 if walkToward(c, target: seatPoint(c.seat), dt) {
                     c.state = .sitting
+                    c.timer = 0
+                }
+            case .sitting:
+                if c.timer > 1.0 {
+                    c.state = .ordering
                     c.timer = 0
                 }
             case .ordering:
@@ -136,11 +137,15 @@ final class Simulation {
             case .consuming:
                 if c.timer > 4.0 {
                     // nobles sometimes order a second round
-                    if c.klass >= 2 && c.timer < 5.0 && Double.random(in: 0...1) < 0.4 {
+                    if c.klass >= 2 && c.rounds < 2 && Double.random(in: 0...1) < 0.4 {
+                        c.rounds += 1
                         if let order = makeOrder(c) {
                             game.orders.append(order)
                             c.order = order
                             c.state = .waiting
+                            c.timer = 0
+                        } else {
+                            c.state = .paying
                             c.timer = 0
                         }
                     } else {
@@ -151,7 +156,7 @@ final class Simulation {
             case .paying:
                 if let order = c.order {
                     game.earn(order.item.price)
-                    c.paid = order.item.price
+                    c.paid += order.item.price
                     game.orders.removeAll { $0.id == order.id }
                     c.satisfaction = min(1.0, c.satisfaction + 0.2)
                 }
