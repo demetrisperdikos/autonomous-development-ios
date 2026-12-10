@@ -8,7 +8,7 @@ enum MeshFactory {
     static let floorHeight: CGFloat = 3.0
 
     // ---------- materials ----------
-    static func mat(_ color: NSColor, rough: CGFloat = 0.8, metal: CGFloat = 0, emissive: NSColor? = nil) -> SCNMaterial {
+    static func mat(_ color: UIColor, rough: CGFloat = 0.8, metal: CGFloat = 0, emissive: UIColor? = nil) -> SCNMaterial {
         let m = SCNMaterial()
         m.diffuse.contents = color
         m.roughness.contents = rough
@@ -18,16 +18,16 @@ enum MeshFactory {
         return m
     }
 
-    static let wood = NSColor(red: 0.45, green: 0.30, blue: 0.18)
-    static let woodDark = NSColor(red: 0.30, green: 0.20, blue: 0.12)
-    static let woodLight = NSColor(red: 0.60, green: 0.44, blue: 0.28)
-    static let stone = NSColor(red: 0.55, green: 0.53, blue: 0.50)
-    static let plaster = NSColor(red: 0.88, green: 0.82, blue: 0.70)
-    static let iron = NSColor(red: 0.25, green: 0.25, blue: 0.28)
-    static let brass = NSColor(red: 0.75, green: 0.60, blue: 0.25)
-    static let fabricRed = NSColor(red: 0.60, green: 0.18, blue: 0.16)
-    static let fabricGreen = NSColor(red: 0.25, green: 0.42, blue: 0.25)
-    static let candleGlow = NSColor(red: 1.0, green: 0.75, blue: 0.35)
+    static let wood = UIColor(red: 0.45, green: 0.30, blue: 0.18)
+    static let woodDark = UIColor(red: 0.30, green: 0.20, blue: 0.12)
+    static let woodLight = UIColor(red: 0.60, green: 0.44, blue: 0.28)
+    static let stone = UIColor(red: 0.55, green: 0.53, blue: 0.50)
+    static let plaster = UIColor(red: 0.88, green: 0.82, blue: 0.70)
+    static let iron = UIColor(red: 0.25, green: 0.25, blue: 0.28)
+    static let brass = UIColor(red: 0.75, green: 0.60, blue: 0.25)
+    static let fabricRed = UIColor(red: 0.60, green: 0.18, blue: 0.16)
+    static let fabricGreen = UIColor(red: 0.25, green: 0.42, blue: 0.25)
+    static let candleGlow = UIColor(red: 1.0, green: 0.75, blue: 0.35)
 
     // ---------- helpers ----------
     static func box(_ w: CGFloat, _ h: CGFloat, _ d: CGFloat, _ m: SCNMaterial) -> SCNNode {
@@ -73,8 +73,8 @@ enum MeshFactory {
         case .chair: return chair()
         case .stool: return stool()
         case .barCounter: return barCounter()
-        case .aleBarrel: return barrel(NSColor(red: 0.50, green: 0.35, blue: 0.20))
-        case .wineBarrel: return barrel(NSColor(red: 0.40, green: 0.20, blue: 0.30))
+        case .aleBarrel: return barrel(UIColor(red: 0.50, green: 0.35, blue: 0.20))
+        case .wineBarrel: return barrel(UIColor(red: 0.40, green: 0.20, blue: 0.30))
         case .beerTap: return beerTap()
         case .storageShelf: return shelf()
         case .cookingStation: return cookingStation()
@@ -164,7 +164,7 @@ enum MeshFactory {
         return group(body, top, trim)
     }
 
-    static func barrel(_ color: NSColor) -> SCNNode {
+    static func barrel(_ color: UIColor) -> SCNNode {
         let body = cyl(0.32, 0.8, mat(color, 0.75), 14)
         body.position.y = 0.4
         let hoop1 = SCNNode(geometry: SCNTorus(ringRadius: 0.33, pipeRadius: 0.03))
@@ -196,7 +196,7 @@ enum MeshFactory {
             let plank = box(1.8, 0.06, 0.36, mat(woodLight, 0.6))
             plank.position = SCNVector3(0, y, 0)
             items.append(plank)
-            let pot = cyl(0.1, 0.18, mat(i == 1 ? fabricGreen : NSColor(red: 0.7, green: 0.55, blue: 0.3)))
+            let pot = cyl(0.1, 0.18, mat(i == 1 ? fabricGreen : UIColor(red: 0.7, green: 0.55, blue: 0.3)))
             pot.position = SCNVector3(-0.5 + Double(i) * 0.5, y + 0.12, 0)
             items.append(pot)
         }
@@ -210,7 +210,7 @@ enum MeshFactory {
         top.position.y = 0.93
         let pot = cyl(0.18, 0.2, mat(iron, 0.4, 0.6))
         pot.position = SCNVector3(-0.4, 1.05, 0)
-        let fire = sphere(0.12, mat(NSColor(red: 1.0, green: 0.5, blue: 0.1), emissive: NSColor(red: 1.0, green: 0.45, blue: 0.1)))
+        let fire = sphere(0.12, mat(UIColor(red: 1.0, green: 0.5, blue: 0.1), emissive: UIColor(red: 1.0, green: 0.45, blue: 0.1)))
         fire.position = SCNVector3(0.4, 0.95, 0)
         fire.name = "fire"
         return group(body, top, pot, fire)
@@ -221,7 +221,7 @@ enum MeshFactory {
         body.position.y = 0.55
         let door = box(0.5, 0.4, 0.06, mat(iron, 0.5, 0.5))
         door.position = SCNVector3(0, 0.5, 0.42)
-        let glow = box(0.4, 0.3, 0.02, mat(NSColor(red: 1.0, green: 0.55, blue: 0.15), emissive: NSColor(red: 1.0, green: 0.4, blue: 0.05)))
+        let glow = box(0.4, 0.3, 0.02, mat(UIColor(red: 1.0, green: 0.55, blue: 0.15), emissive: UIColor(red: 1.0, green: 0.4, blue: 0.05)))
         glow.position = SCNVector3(0, 0.5, 0.44)
         glow.name = "glow"
         let chimney = box(0.3, 0.8, 0.3, mat(stone))
@@ -248,7 +248,7 @@ enum MeshFactory {
         crate.position.y = 0.35
         let veg = sphere(0.12, mat(fabricGreen))
         veg.position = SCNVector3(0.15, 0.78, 0.1)
-        let veg2 = sphere(0.1, mat(NSColor(red: 0.8, green: 0.3, blue: 0.2)))
+        let veg2 = sphere(0.1, mat(UIColor(red: 0.8, green: 0.3, blue: 0.2)))
         veg2.position = SCNVector3(-0.15, 0.76, -0.1)
         return group(crate, veg, veg2)
     }
@@ -256,7 +256,7 @@ enum MeshFactory {
     static func washingStation() -> SCNNode {
         let basin = box(0.8, 0.6, 0.6, mat(stone, 0.8))
         basin.position.y = 0.3
-        let water = box(0.7, 0.04, 0.5, mat(NSColor(red: 0.3, green: 0.5, blue: 0.7), rough: 0.1))
+        let water = box(0.7, 0.04, 0.5, mat(UIColor(red: 0.3, green: 0.5, blue: 0.7), rough: 0.1))
         water.position.y = 0.58
         let tap = cyl(0.04, 0.3, mat(brass, 0.3, 0.8))
         tap.position = SCNVector3(0, 0.75, -0.2)
@@ -270,7 +270,7 @@ enum MeshFactory {
         mattress.position.y = 0.42
         let blanket = box(width - 0.1, 0.1, 1.2, mat(fabricRed, 0.9))
         blanket.position = SCNVector3(0, 0.5, 0.3)
-        let pillow = box(width * 0.6, 0.12, 0.4, mat(NSColor(white: 0.92), 0.9))
+        let pillow = box(width * 0.6, 0.12, 0.4, mat(UIColor(white: 0.92), 0.9))
         pillow.position = SCNVector3(0, 0.52, -0.7)
         let head = box(width, 0.8, 0.1, mat(woodDark))
         head.position = SCNVector3(0, 0.4, -0.95)
@@ -305,7 +305,7 @@ enum MeshFactory {
         holder.position.y = 0.9
         let stick = cyl(0.05, 0.12, mat(plaster))
         stick.position.y = 0.98
-        let flame = sphere(0.05, mat(candleGlow, emissive: NSColor(red: 1.0, green: 0.7, blue: 0.25)))
+        let flame = sphere(0.05, mat(candleGlow, emissive: UIColor(red: 1.0, green: 0.7, blue: 0.25)))
         flame.position.y = 1.1
         flame.name = "flame"
         let pole = cyl(0.03, 0.9, mat(iron, 0.5, 0.5))
@@ -320,7 +320,7 @@ enum MeshFactory {
         var candles = [SCNNode]()
         for i in 0..<6 {
             let a = Double(i) / 6.0 * .pi * 2
-            let c = sphere(0.06, mat(candleGlow, emissive: NSColor(red: 1.0, green: 0.7, blue: 0.25)))
+            let c = sphere(0.06, mat(candleGlow, emissive: UIColor(red: 1.0, green: 0.7, blue: 0.25)))
             c.position = SCNVector3(CGFloat(cos(a)) * 0.45, 2.32, CGFloat(sin(a)) * 0.45)
             c.name = "flame"
             candles.append(c)
@@ -333,7 +333,7 @@ enum MeshFactory {
     static func rug() -> SCNNode {
         let r = box(1.9, 0.03, 1.9, mat(fabricRed, 0.95))
         r.position.y = 0.015
-        let inner = box(1.4, 0.032, 1.4, mat(NSColor(red: 0.75, green: 0.55, blue: 0.25), 0.95))
+        let inner = box(1.4, 0.032, 1.4, mat(UIColor(red: 0.75, green: 0.55, blue: 0.25), 0.95))
         inner.position.y = 0.02
         r.castsShadow = false
         return group(r, inner)
@@ -342,13 +342,13 @@ enum MeshFactory {
     static func painting() -> SCNNode {
         let frame = box(0.7, 0.55, 0.05, mat(woodDark))
         frame.position.y = 1.6
-        let canvas = box(0.6, 0.45, 0.02, mat(NSColor(red: 0.35, green: 0.45, blue: 0.35)))
+        let canvas = box(0.6, 0.45, 0.02, mat(UIColor(red: 0.35, green: 0.45, blue: 0.35)))
         canvas.position = SCNVector3(0, 1.6, 0.04)
         return group(frame, canvas)
     }
 
     static func plant() -> SCNNode {
-        let pot = cyl(0.18, 0.25, mat(NSColor(red: 0.6, green: 0.35, blue: 0.25)))
+        let pot = cyl(0.18, 0.25, mat(UIColor(red: 0.6, green: 0.35, blue: 0.25)))
         pot.position.y = 0.12
         let leaves = sphere(0.3, mat(fabricGreen))
         leaves.position.y = 0.55
@@ -361,7 +361,7 @@ enum MeshFactory {
         body.position.y = 0.8
         let opening = box(1.1, 0.8, 0.1, mat(woodDark))
         opening.position = SCNVector3(0, 0.5, 0.36)
-        let fire = sphere(0.25, mat(NSColor(red: 1.0, green: 0.5, blue: 0.1), emissive: NSColor(red: 1.0, green: 0.4, blue: 0.05)))
+        let fire = sphere(0.25, mat(UIColor(red: 1.0, green: 0.5, blue: 0.1), emissive: UIColor(red: 1.0, green: 0.4, blue: 0.05)))
         fire.position = SCNVector3(0, 0.45, 0.3)
         fire.scale = SCNVector3(1.4, 1.0, 0.6)
         fire.name = "fire"
@@ -394,7 +394,7 @@ enum MeshFactory {
         let frame = box(0.9, 1.8, 0.4, mat(woodDark))
         frame.position.y = 0.9
         var books = [SCNNode]()
-        let colors = [fabricRed, fabricGreen, NSColor(red: 0.3, green: 0.35, blue: 0.6), NSColor(red: 0.7, green: 0.6, blue: 0.2)]
+        let colors = [fabricRed, fabricGreen, UIColor(red: 0.3, green: 0.35, blue: 0.6), UIColor(red: 0.7, green: 0.6, blue: 0.2)]
         for row in 0..<3 {
             for i in 0..<4 {
                 let b = box(0.14, 0.35, 0.25, mat(colors[(row + i) % 4], 0.9))
@@ -407,18 +407,18 @@ enum MeshFactory {
 
     // ---------- characters ----------
     static let skinTones = [
-        NSColor(red: 0.85, green: 0.65, blue: 0.5),
-        NSColor(red: 0.7, green: 0.5, blue: 0.38),
-        NSColor(red: 0.55, green: 0.4, blue: 0.3),
-        NSColor(red: 0.9, green: 0.75, blue: 0.6),
+        UIColor(red: 0.85, green: 0.65, blue: 0.5),
+        UIColor(red: 0.7, green: 0.5, blue: 0.38),
+        UIColor(red: 0.55, green: 0.4, blue: 0.3),
+        UIColor(red: 0.9, green: 0.75, blue: 0.6),
     ]
     static let clothColors = [
-        NSColor(red: 0.5, green: 0.3, blue: 0.2),
-        NSColor(red: 0.3, green: 0.45, blue: 0.55),
-        NSColor(red: 0.55, green: 0.2, blue: 0.2),
-        NSColor(red: 0.35, green: 0.5, blue: 0.3),
-        NSColor(red: 0.6, green: 0.55, blue: 0.3),
-        NSColor(red: 0.45, green: 0.35, blue: 0.55),
+        UIColor(red: 0.5, green: 0.3, blue: 0.2),
+        UIColor(red: 0.3, green: 0.45, blue: 0.55),
+        UIColor(red: 0.55, green: 0.2, blue: 0.2),
+        UIColor(red: 0.35, green: 0.5, blue: 0.3),
+        UIColor(red: 0.6, green: 0.55, blue: 0.3),
+        UIColor(red: 0.45, green: 0.35, blue: 0.55),
     ]
 
     /// A person: body, head, clothing, hair/hat, arms, legs. Returns node with
@@ -442,7 +442,7 @@ enum MeshFactory {
             cap.position.y = 1.5
             g.addChildNode(cap)
         } else {
-            let hair = sphere(0.18, mat(NSColor(red: 0.25, green: 0.18, blue: 0.12)))
+            let hair = sphere(0.18, mat(UIColor(red: 0.25, green: 0.18, blue: 0.12)))
             hair.position.y = 1.42
             hair.scale = SCNVector3(1, 0.7, 1)
             g.addChildNode(hair)
