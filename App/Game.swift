@@ -57,6 +57,10 @@ final class Game: ObservableObject {
         furniture.append(Furniture(kind: .cookingStation, floor: 0, gx: 3, gy: 0, rot: 0))
         furniture.append(Furniture(kind: .candle, floor: 0, gx: 5, gy: 1, rot: 0))
         furniture.append(Furniture(kind: .rug, floor: 0, gx: 6, gy: 5, rot: 0))
+        // entrance mat + a plant by the door, and a chandelier over the hall
+        furniture.append(Furniture(kind: .rug, floor: 0, gx: 4, gy: 1, rot: 0))
+        furniture.append(Furniture(kind: .plant, floor: 0, gx: 3, gy: 1, rot: 0))
+        furniture.append(Furniture(kind: .chandelier, floor: 0, gx: 7, gy: 6, rot: 0))
         recomputePrestige()
     }
 
