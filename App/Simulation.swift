@@ -150,26 +150,29 @@ final class Simulation {
 
     private func findSeat(_ c: Customer) -> Furniture? {
         guard let game = game else { return nil }
-        let seatables = game.furniture.filter { $0.kind.seatCount > 0 }
+        let seatables = game.furniture.filter { $0.kind.seatCount > 0 && $0.floor == 0 }
         for f in seatables {
-            for idx in 0..<f.kind.seatCount {
-                if !f.seatTaken.contains(where: { $0 }) || idx >= f.seatTaken.count {
-                    // mark taken
-                    if idx < f.seatTaken.count { f.seatTaken[idx] = true } else { f.seatTaken.append(true) }
-                    return f
-                }
+            // first free seat index
+            var idx = -1
+            for i in 0..<f.kind.seatCount {
+                if i < f.seatTaken.count && !f.seatTaken[i] { idx = i; break }
+            }
+            if idx >= 0 {
+                f.seatTaken[idx] = true
+                c.seatIndex = idx
+                return f
             }
         }
         return nil
     }
 
     private func seatPoint(_ f: Furniture?) -> CGPoint {
-        guard let f = f, let game = game else { return CGPoint(x: 2, y: 2) }
-        let (w, h) = game.footprint(f)
-        let idx = min(f.seatTaken.firstIndex(of: true) ?? 0, max(0, f.kind.seatCount - 1))
+        guard let f = f, let game = game else { return CGPoint(x: 2, z: 2) }
+        let (w, _) = game.footprint(f)
+        let idx = min(f.seatIndex, max(0, f.kind.seatCount - 1))
         // seat positions spread along the furniture
-        let sx = Double(f.gx) + (idx % w) + 0.5
-        let sz = Double(f.gy) + (idx / w) + 0.5
+        let sx = Double(f.gx) + Double(idx % w) + 0.5
+        let sz = Double(f.gy) + Double(idx / w) + 0.5
         return CGPoint(x: sx, z: sz)
     }
 
@@ -248,10 +251,12 @@ final class Simulation {
                 order.delivered = true
             }
         }
-        // free seats of paying customers
+        // drop finished orders
+        game.orders.removeAll { $0.done && $0.customer.state == .paying }
+        // free seats of customers who have left their seat
         for c in game.customers where c.state == .paying || c.state == .leaving || c.state == .complaining {
-            if let seat = c.seat, let idx = seat.seatTaken.firstIndex(of: true) {
-                seat.seatTaken[idx] = false
+            if let seat = c.seat, c.seatIndex < seat.seatTaken.count {
+                seat.seatTaken[c.seatIndex] = false
                 c.seat = nil
             }
         }
