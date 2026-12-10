@@ -63,7 +63,7 @@ final class Simulation {
     }
 
     private func findDoor(floor: Int) -> (gx: Int, gy: Int)? {
-        guard let game = game, let f = game.floor(floor) else { return nil }
+        guard let game = game, let f = game.floors[safe: floor] else { return nil }
         for gy in 0..<f.depth {
             for gx in 0..<f.width {
                 if f.walls[gy][gx].kind == 1 { return (gx, gy) }
@@ -97,7 +97,7 @@ final class Simulation {
                     c.timer = 0
                 }
             case .walkingToSeat:
-                if walkToward(c, target: seatPoint(c.seat!), dt) {
+                if walkToward(c, target: seatPoint(c.seat), dt) {
                     c.state = .ordering
                     c.timer = 0
                 }
@@ -130,6 +130,7 @@ final class Simulation {
                 if let order = c.order {
                     game.earn(order.item.price)
                     c.paid = order.item.price
+                    game.orders.removeAll { $0.id == order.id }
                 }
                 c.state = .leaving
                 c.timer = 0
@@ -251,7 +252,7 @@ final class Simulation {
                 order.delivered = true
             }
         }
-        // drop finished orders
+        // drop finished orders whose customer has already paid
         game.orders.removeAll { $0.done && $0.customer.state == .paying }
         // free seats of customers who have left their seat
         for c in game.customers where c.state == .paying || c.state == .leaving || c.state == .complaining {
