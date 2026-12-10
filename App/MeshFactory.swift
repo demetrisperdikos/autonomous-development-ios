@@ -37,7 +37,7 @@ enum MeshFactory {
     }
 
     static func cyl(_ r: CGFloat, _ h: CGFloat, _ m: SCNMaterial, segments: Int = 12) -> SCNNode {
-        let n = SCNNode(geometry: SCNCylinder(radius: r, height: h, radialSegmentCount: segments))
+        let n = SCNNode(geometry: SCNCylinder(radius: r, height: h))
         n.geometry?.firstMaterial = m
         n.castsShadow = true
         return n
