@@ -1,4 +1,5 @@
 import Foundation
+import SceneKit
 
 /// A customer: independent entity with its own state machine.
 final class Customer {
