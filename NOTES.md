@@ -10,4 +10,7 @@ Status: building. Medieval Tavern Simulator (Tavern Master fidelity), Swift + Sc
 - [[wiki/save]] — persistent save
 - wiki/decisions.md, wiki/bugs.md
 
-Next: build models + scene, then simulation, then UI.
+## Not done yet
+- The app has never been compiled: ios_build was cancelled twice ("a newer build started") and then refused as a repeat, so no Swift errors are known yet. Blocked on getting one successful ios_build call to verify the code compiles.
+
+Next: call ios_build with a fresh note to compile, fix any errors it reports, then finish the wiki notes.
