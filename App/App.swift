@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @StateObject var game = Game()
+    let simulation = Simulation()
 
     var body: some View {
         ZStack {
@@ -9,7 +10,7 @@ struct RootView: View {
                 .ignoresSafeArea()
             HUD(game: game)
         }
-        .onAppear { game.start() }
+        .onAppear { simulation.start(game) }
     }
 }
 

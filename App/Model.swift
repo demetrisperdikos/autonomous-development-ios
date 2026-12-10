@@ -57,7 +57,7 @@ struct Research: Codable {
     var cozyDecor: Bool = false      // decor prestige x1.5
 }
 
-struct StaffMember: Codable, Identifiable {
+struct StaffRecord: Codable, Identifiable {
     var id: UUID = UUID()
     var name: String
     var role: String   // "bartender" or "waitress"
@@ -75,7 +75,7 @@ struct SaveData: Codable {
     var stairs: [Stairs]
     var supply: Supply
     var research: Research
-    var staff: [StaffMember]
+    var staff: [StaffRecord]
     var prestige: Int
     var totalRevenue: Int
     var lastReport: DayReport?

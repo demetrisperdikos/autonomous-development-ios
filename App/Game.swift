@@ -1,6 +1,12 @@
 import Foundation
 import SwiftUI
 
+extension Collection {
+    subscript(safe index: Index) -> Iterator.Element? {
+        index >= startIndex && index < endIndex ? self[index] : nil
+    }
+}
+
 /// The whole game state + simulation, observed by the UI.
 final class Game: ObservableObject {
     @Published var gold = 500
@@ -10,7 +16,7 @@ final class Game: ObservableObject {
     @Published var speed: Int = 1          // 1 or 3
     @Published var supply = Supply()
     @Published var research = Research()
-    @Published var staff = [StaffMember]()
+    @Published var staff = [StaffRuntime]()
     @Published var prestige = 0
     @Published var totalRevenue = 0
     @Published var lastReport: DayReport?
@@ -37,8 +43,8 @@ final class Game: ObservableObject {
         floors = [f]
         supply = Supply(ale: 8, wine: 4, mead: 2, bread: 6, stew: 3, pie: 2)
         staff = [
-            StaffMember(name: "Gorm", role: "bartender", wage: 12),
-            StaffMember(name: "Alda", role: "waitress", wage: 10),
+            StaffRuntime(name: "Gorm", role: "bartender", wage: 12),
+            StaffRuntime(name: "Alda", role: "waitress", wage: 10),
         ]
         // starting furniture
         furniture.append(Furniture(kind: .barCounter, floor: 0, gx: 1, gy: 1, rot: 0))
@@ -57,17 +63,17 @@ final class Game: ObservableObject {
     func floor(_ i: Int) -> TavernFloor? { i >= 0 && i < floors.count ? floors[i] : nil }
 
     func isBuilt(_ floor: Int, _ gx: Int, _ gy: Int) -> Bool {
-        guard let f = floor(floor), gy >= 0, gy < f.depth, gx >= 0, gx < f.width else { return false }
+        guard let f = floors[safe: floor], gy >= 0, gy < f.depth, gx >= 0, gx < f.width else { return false }
         return f.built
     }
 
     func wallAt(_ floor: Int, _ gx: Int, _ gy: Int) -> Int? {
-        guard let f = floor(floor), gy >= 0, gy < f.depth, gx >= 0, gx < f.width else { return nil }
+        guard let f = floors[safe: floor], gy >= 0, gy < f.depth, gx >= 0, gx < f.width else { return nil }
         return f.walls[gy][gx].kind
     }
 
     func furnitureAt(_ floor: Int, _ gx: Int, _ gy: Int) -> Furniture? {
-        furniture.first { $0.floor == floor && cells($0).contains((gx, gy)) }
+        furniture.first { $0.floor == floor && $0.cells.contains((gx, gy)) }
     }
 
     func stairsAt(_ floor: Int, _ gx: Int, _ gy: Int) -> Stairs? {
@@ -77,7 +83,7 @@ final class Game: ObservableObject {
     func canPlace(_ kind: FurnitureKind, floor: Int, gx: Int, gy: Int, rot: Int) -> Bool {
         guard isBuilt(floor, gx, gy) else { return false }
         let probe = Furniture(kind: kind, floor: floor, gx: gx, gy: gy, rot: rot)
-        let cs = cells(probe)
+        let cs = probe.cells
         for (x, y) in cs {
             guard isBuilt(floor, x, y) else { return false }
             if let wk = wallAt(floor, x, y), wk != 0 { return false }   // door/window cells stay free
@@ -114,12 +120,11 @@ final class Game: ObservableObject {
         var nf = f
         nf.gx = gx; nf.gy = gy; nf.rot = rot
         let others = furniture.filter { $0.id != f.id && $0.floor == f.floor }
-        let probe = nf
-        for (x, y) in cells(probe) {
+        for (x, y) in probe.cells {
             guard isBuilt(f.floor, x, y) else { return false }
             if let wk = wallAt(f.floor, x, y), wk != 0 { return false }
             if stairsAt(f.floor, x, y) != nil { return false }
-            if others.contains(where: { $0.floor == f.floor && cells($0).contains((x, y)) }) { return false }
+            if others.contains(where: { $0.floor == f.floor && $0.cells.contains((x, y)) }) { return false }
         }
         f.gx = gx; f.gy = gy; f.rot = rot
         save()
@@ -127,7 +132,7 @@ final class Game: ObservableObject {
     }
 
     func buildFloor(_ i: Int) -> Bool {
-        guard i < floors.count else { return false }
+        guard floors.indices.contains(i) else { return false }
         guard spend(300) else { return false }
         floors[i].built = true
         save()
@@ -145,17 +150,17 @@ final class Game: ObservableObject {
     }
 
     func buildWall(_ floor: Int, gx: Int, gy: Int, kind: Int) -> Bool {
-        guard isBuilt(floor, gx, gy), var f = floor(floor) else { return false }
+        guard isBuilt(floor, gx, gy), floors.indices.contains(floor) else { return false }
         let cost = kind == 0 ? 10 : (kind == 1 ? 40 : 30)
         guard spend(cost) else { return false }
-        f.walls[gy][gx] = WallCell(kind: kind)
+        floors[floor].walls[gy][gx] = WallCell(kind: kind)
         save()
         return true
     }
 
     func removeWall(_ floor: Int, gx: Int, gy: Int) -> Bool {
-        guard isBuilt(floor, gx, gy), var f = floor(floor), f.walls[gy][gx].kind != 0 else { return false }
-        f.walls[gy][gx] = WallCell(kind: 0)
+        guard isBuilt(floor, gx, gy), floors.indices.contains(floor), floors[floor].walls[gy][gx].kind != 0 else { return false }
+        floors[floor].walls[gy][gx] = WallCell(kind: 0)
         save()
         return true
     }
@@ -176,7 +181,7 @@ final class Game: ObservableObject {
         let name = names.first { !used.contains($0) } ?? "Worker \(staff.count + 1)"
         let wage = role == "bartender" ? 12 : 10
         guard spend(80) else { return false }
-        staff.append(StaffMember(name: name, role: role, wage: wage))
+        staff.append(StaffRuntime(name: name, role: role, wage: wage))
         save()
         return true
     }
@@ -200,6 +205,7 @@ final class Game: ObservableObject {
         case "bread": supply.bread += amount
         case "stew": supply.stew += amount
         case "pie": supply.pie += amount
+        default: break
         }
         dayRestock += unit * amount
         save()
@@ -273,7 +279,7 @@ final class Game: ObservableObject {
     // ---------- day cycle ----------
     func tick(dt: Double) {
         let gameMinutesPerSecond = 6.0 * Double(speed)   // 6 game-minutes per real second at speed 1
-        minutes += gameMinutesPerSecond * dt
+        minutes += Int(gameMinutesPerSecond * dt)
         if minutes >= 22 * 60 {   // closing time
             endDay()
         }
@@ -293,7 +299,7 @@ final class Game: ObservableObject {
         dayRestock = 0
         customers.removeAll()
         orders.removeAll()
-        for f in furniture { f.seatTaken = Array(repeating: false, count: f.kind.seatCount) }
+        for i in furniture.indices { furniture[i].seatTaken = Array(repeating: false, count: furniture[i].kind.seatCount) }
         save()
     }
 
@@ -311,6 +317,7 @@ final class Game: ObservableObject {
     func load() {
         guard let encoded = UserDefaults.standard.data(forKey: "tavernSave"),
               let data = try? JSONDecoder().decode(SaveData.self, from: encoded) else { return }
+        staff = data.staff.map { StaffRuntime(name: $0.name, role: $0.role, wage: $0.wage) }
         gold = data.gold; day = data.day; minutes = data.minutes; open = data.open
         floors = data.floors; furniture = data.furniture; stairs = data.stairs
         supply = data.supply; research = data.research; staff = data.staff
