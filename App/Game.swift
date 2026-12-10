@@ -78,7 +78,7 @@ final class Game: ObservableObject {
     }
 
     func furnitureAt(_ floor: Int, _ gx: Int, _ gy: Int) -> Furniture? {
-        furniture.first { $0.floor == floor && $0.cells().contains((gx, gy)) }
+        furniture.first { $0.floor == floor && $0.cells().contains(where: { $0 == (gx, gy) }) }
     }
 
     func stairsAt(_ floor: Int, _ gx: Int, _ gy: Int) -> Stairs? {
@@ -129,7 +129,7 @@ final class Game: ObservableObject {
             guard isBuilt(nf.floor, x, y) else { return false }
             if let wk = wallAt(nf.floor, x, y), wk != 0 { return false }
             if stairsAt(nf.floor, x, y) != nil { return false }
-            if others.contains(where: { $0.floor == nf.floor && $0.cells().contains((x, y)) }) { return false }
+            if others.contains(where: { $0.floor == nf.floor && $0.cells().contains(where: { $0 == (x, y) }) }) { return false }
         }
         if let idx = furniture.firstIndex(where: { $0.id == f.id }) {
             furniture[idx] = nf
