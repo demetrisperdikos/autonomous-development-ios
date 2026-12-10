@@ -251,6 +251,25 @@ final class Game: ObservableObject {
         prestige = p
     }
 
+    func toggleOpen() {
+        open.toggle()
+        save()
+    }
+
+    /// Quick placement: find the first free built cell and place there.
+    func quickPlace(_ kind: FurnitureKind) -> Bool {
+        for (fi, f) in floors.enumerated() where f.built {
+            for gy in 0..<f.depth {
+                for gx in 0..<f.width {
+                    if canPlace(kind, floor: fi, gx: gx, gy: gy, rot: 0) {
+                        return place(kind, floor: fi, gx: gx, gy: gy, rot: 0)
+                    }
+                }
+            }
+        }
+        return false
+    }
+
     // ---------- day cycle ----------
     func tick(dt: Double) {
         let gameMinutesPerSecond = 6.0 * Double(speed)   // 6 game-minutes per real second at speed 1
