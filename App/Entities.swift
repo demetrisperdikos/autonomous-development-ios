@@ -58,15 +58,22 @@ final class Order {
     var progress: Double = 0
     var done = false
     var delivered = false
-    var staff: StaffMember?
+    var staff: StaffRuntime?
+
+    init(item: MenuItem, customer: Customer, floor: Int, atBar: Bool) {
+        self.item = item
+        self.customer = customer
+        self.floor = floor
+        self.atBar = atBar
+    }
 }
 
 /// A staff member: bartender or waitress, with a simple job state machine.
-final class StaffMember {
+final class StaffRuntime {
     let id = UUID()
-    let name: String
-    let role: String          // "bartender" or "waitress"
-    let wage: Int
+    var name: String
+    var role: String          // "bartender" or "waitress"
+    var wage: Int
     var pos: CGPoint = .zero
     var floor = 0
     var heading: CGFloat = 0
