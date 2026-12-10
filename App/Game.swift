@@ -73,7 +73,7 @@ final class Game: ObservableObject {
     }
 
     func furnitureAt(_ floor: Int, _ gx: Int, _ gy: Int) -> Furniture? {
-        furniture.first { $0.floor == floor && $0.cells.contains((gx, gy)) }
+        furniture.first { $0.floor == floor && $0.cells(gx: $0.gx, gy: $0.gy, rot: $0.rot).contains((gx, gy)) }
     }
 
     func stairsAt(_ floor: Int, _ gx: Int, _ gy: Int) -> Stairs? {
@@ -82,8 +82,7 @@ final class Game: ObservableObject {
 
     func canPlace(_ kind: FurnitureKind, floor: Int, gx: Int, gy: Int, rot: Int) -> Bool {
         guard isBuilt(floor, gx, gy) else { return false }
-        let probe = Furniture(kind: kind, floor: floor, gx: gx, gy: gy, rot: rot)
-        let cs = probe.cells
+        let cs = Furniture(kind: kind, floor: floor, gx: gx, gy: gy, rot: rot).cells(gx: gx, gy: gy, rot: rot)
         for (x, y) in cs {
             guard isBuilt(floor, x, y) else { return false }
             if let wk = wallAt(floor, x, y), wk != 0 { return false }   // door/window cells stay free
