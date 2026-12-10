@@ -114,7 +114,7 @@ final class SceneVM: ObservableObject {
         let y = CGFloat(index) * MeshFactory.floorHeight
 
         // floor slab
-        let floorMat = MeshFactory.mat(floorColor(f.floorMaterial), 0.9)
+        let floorMat = MeshFactory.mat(floorColor(f.floorMaterial), rough: 0.9)
         let slab = MeshFactory.box(CGFloat(f.width) * MeshFactory.cell, 0.15, CGFloat(f.depth) * MeshFactory.cell, floorMat)
         slab.position = SCNVector3(CGFloat(f.width) * 0.5, y - 0.075, CGFloat(f.depth) * 0.5)
         slab.castsShadow = false
@@ -125,7 +125,7 @@ final class SceneVM: ObservableObject {
             for gx in 0..<f.width {
                 let kind = f.walls[gy][gx].kind
                 if kind == 0 {
-                    let wall = MeshFactory.box(MeshFactory.cell, MeshFactory.wallHeight, MeshFactory.cell, MeshFactory.mat(wallColor(f.wallMaterial), 0.9))
+                    let wall = MeshFactory.box(MeshFactory.cell, MeshFactory.wallHeight, MeshFactory.cell, MeshFactory.mat(wallColor(f.wallMaterial), rough: 0.9))
                     wall.position = SCNVector3(CGFloat(gx) + 0.5, y + MeshFactory.wallHeight / 2, CGFloat(gy) + 0.5)
                     wall.name = "wall"
                     g.addChildNode(wall)
@@ -143,7 +143,7 @@ final class SceneVM: ObservableObject {
                     // window: sill + glass
                     let sill = MeshFactory.box(MeshFactory.cell, 0.9, MeshFactory.cell, MeshFactory.mat(MeshFactory.stone))
                     sill.position = SCNVector3(CGFloat(gx) + 0.5, y + 0.45, CGFloat(gy) + 0.5)
-                    let glass = MeshFactory.box(MeshFactory.cell * 0.8, 1.0, 0.05, MeshFactory.mat(UIColor(red: 0.6, green: 0.75, blue: 0.9), 0.1, 0.2))
+                    let glass = MeshFactory.box(MeshFactory.cell * 0.8, 1.0, 0.05, MeshFactory.mat(UIColor(red: 0.6, green: 0.75, blue: 0.9, alpha: 1), rough: 0.1, metal: 0.2))
                     glass.position = SCNVector3(CGFloat(gx) + 0.5, y + 1.6, CGFloat(gy) + 0.5)
                     g.addChildNode(sill); g.addChildNode(glass)
                 }
