@@ -43,9 +43,9 @@ final class Game: ObservableObject {
         floors = [f]
         supply = Supply(ale: 8, wine: 4, mead: 2, bread: 6, stew: 3, pie: 2)
         staff = [
-            StaffRuntime(name: "Gorm", role: "bartender", wage: 12),
-            StaffRuntime(name: "Alda", role: "waitress", wage: 10),
-        ]
+            StaffRecord(name: "Gorm", role: "bartender", wage: 12),
+            StaffRecord(name: "Alda", role: "waitress", wage: 10),
+        ].map { StaffRuntime(name: $0.name, role: $0.role, wage: $0.wage) }
         // starting furniture
         furniture.append(Furniture(kind: .barCounter, floor: 0, gx: 1, gy: 1, rot: 0))
         furniture.append(Furniture(kind: .smallTable, floor: 0, gx: 6, gy: 3, rot: 0))
@@ -119,11 +119,12 @@ final class Game: ObservableObject {
         var nf = f
         nf.gx = gx; nf.gy = gy; nf.rot = rot
         let others = furniture.filter { $0.id != f.id && $0.floor == f.floor }
-        for (x, y) in probe.cells {
+        let cs = f.cells(gx: gx, gy: gy, rot: rot)
+        for (x, y) in cs {
             guard isBuilt(f.floor, x, y) else { return false }
             if let wk = wallAt(f.floor, x, y), wk != 0 { return false }
             if stairsAt(f.floor, x, y) != nil { return false }
-            if others.contains(where: { $0.floor == f.floor && $0.cells.contains((x, y)) }) { return false }
+            if others.contains(where: { $0.floor == f.floor && $0.cells(gx: $0.gx, gy: $0.gy, rot: $0.rot).contains((x, y)) }) { return false }
         }
         f.gx = gx; f.gy = gy; f.rot = rot
         save()
@@ -316,10 +317,10 @@ final class Game: ObservableObject {
     func load() {
         guard let encoded = UserDefaults.standard.data(forKey: "tavernSave"),
               let data = try? JSONDecoder().decode(SaveData.self, from: encoded) else { return }
-        staff = data.staff.map { StaffRuntime(name: $0.name, role: $0.role, wage: $0.wage) }
         gold = data.gold; day = data.day; minutes = data.minutes; open = data.open
         floors = data.floors; furniture = data.furniture; stairs = data.stairs
-        supply = data.supply; research = data.research; staff = data.staff
+        supply = data.supply; research = data.research
+        staff = data.staff.map { StaffRuntime(name: $0.name, role: $0.role, wage: $0.wage) }
         prestige = data.prestige; totalRevenue = data.totalRevenue; lastReport = data.lastReport
     }
 }
