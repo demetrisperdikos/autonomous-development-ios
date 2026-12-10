@@ -166,10 +166,10 @@ enum MeshFactory {
     static func barrel(_ color: UIColor) -> SCNNode {
         let body = cyl(0.32, 0.8, mat(color, rough: 0.75), 14)
         body.position.y = 0.4
-        let hoop1 = SCNNode(geometry: SCNTorus(ringRadius: 0.33, pipeRadius: 0.03, radialSegmentCount: 16))
+        let hoop1 = SCNNode(geometry: SCNTorus(ringRadius: 0.33, pipeRadius: 0.03))
         hoop1.geometry?.firstMaterial = mat(iron, rough: 0.4, metal: 0.7)
         hoop1.position.y = 0.6
-        let hoop2 = SCNNode(geometry: SCNTorus(ringRadius: 0.33, pipeRadius: 0.03, radialSegmentCount: 16))
+        let hoop2 = SCNNode(geometry: SCNTorus(ringRadius: 0.33, pipeRadius: 0.03))
         hoop2.geometry?.firstMaterial = mat(iron, rough: 0.4, metal: 0.7)
         hoop2.position.y = 0.2
         return group(body, hoop1, hoop2)
@@ -381,7 +381,7 @@ enum MeshFactory {
     }
 
     static func shield() -> SCNNode {
-        let face = cyl(0.3, 0.06, mat(iron, rough: 0.4, metal: 0.7), 8)
+        let face = cyl(0.3, 0.06, mat(iron, rough: 0.4, metal: 0.7))
         face.position = SCNVector3(0, 1.6, 0.05)
         face.rotation = SCNVector4(1, 0, 0, Double.pi / 2)
         let boss = sphere(0.08, mat(brass, rough: 0.3, metal: 0.8))
