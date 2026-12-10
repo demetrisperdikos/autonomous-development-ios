@@ -221,19 +221,58 @@ final class Simulation {
         return CGPoint(x: 2, z: 2)
     }
 
+    /// BFS path over walkable cells (walls, doors, stairs, non-blocking furniture are walkable).
+    func path(from: CGPoint, to: CGPoint, floor: Int) -> [CGPoint] {
+        guard let game = game, let f = game.floors[safe: floor] else { return [to] }
+        let w = f.width, d = f.depth
+        let sx = Int(from.x), sy = Int(from.z)
+        let tx = Int(to.x), tz = Int(to.z)
+        guard sx >= 0, sx < w, sy >= 0, sy < d, tx >= 0, tx < w, tz >= 0, tz < d else { return [to] }
+        var prev = [Int: Int]()
+        var visited = Set<Int>([sy * w + sx])
+        var queue = [(sx, sy)]
+        var head = 0
+        while head < queue.count {
+            let (x, y) = queue[head]; head += 1
+            if x == tx && y == tz { break }
+            for (nx, ny) in [(x+1,y),(x-1,y),(x,y+1),(x,y-1)] {
+                let key = ny * w + nx
+                if visited.contains(key) { continue }
+                guard nx >= 0, nx < w, ny >= 0, ny < d else { continue }
+                if let wk = f.walls[ny][nx].kind, wk == 0 { continue }   // solid wall blocks
+                if let furn = game.furnitureAt(floor: floor, gx: nx, gy: ny), furn.blocks { continue }
+                visited.insert(key)
+                prev[key] = y * w + x
+                queue.append((nx, ny))
+            }
+        }
+        let targetKey = tz * w + tx
+        guard visited.contains(targetKey) else { return [to] }
+        var cells = [targetKey]
+        var cur = targetKey
+        while let p = prev[cur] { cells.append(p); cur = p }
+        cells.reverse()
+        return cells.map { CGPoint(x: Double($0 % w) + 0.5, z: Double($0 / w) + 0.5) }
+    }
+
     private func walkToward(_ c: Customer, target: CGPoint, dt: Double) -> Bool {
         let speed = 1.6 * dt * Double(game?.speed ?? 1)
-        // customers walk straight toward the target (grid is open)
-        let dx = target.x - c.pos.x
-        let dz = target.z - c.pos.z
+        if c.path.isEmpty {
+            c.path = path(from: c.pos, to: target, floor: c.floor)
+            c.pathIndex = 0
+        }
+        guard c.pathIndex < c.path.count else { return true }
+        let next = c.path[c.pathIndex]
+        let dx = next.x - c.pos.x, dz = next.z - c.pos.z
         let dist = sqrt(dx * dx + dz * dz)
         if dist < speed {
-            c.pos = target
-            c.heading = atan2(dz, dx)
-            return true
+            c.pos = next
+            c.pathIndex += 1
+            if c.pathIndex >= c.path.count { c.path = []; return true }
+        } else {
+            c.pos.x += dx / dist * speed
+            c.pos.z += dz / dist * speed
         }
-        c.pos.x += dx / dist * speed
-        c.pos.z += dz / dist * speed
         c.heading = atan2(dz, dx)
         return false
     }
@@ -281,16 +320,25 @@ final class Simulation {
     private func updateStaff(_ dt: Double) {
         guard let game = game else { return }
         let speedMult = game.research.fasterStaff ? 1.25 : 1.0
-        // each staff member works on the oldest unfinished order of their kind
+        // bartender prepares drinks and cooks food; waitress delivers them
         for s in game.staff {
-            let role = s.role
-            let pending = game.orders.filter { !$0.done && $0.atBar == (role == "bartender") }
-            guard let order = pending.sorted(by: { $0.progress < $1.progress }).first else { continue }
-            order.staff = s
-            order.progress += dt * Double(game.speed) * speedMult * (order.item.isFood ? 0.5 : 0.8)
-            if order.progress >= Double(order.item.price) {
-                order.done = true
-                order.delivered = true
+            let isBar = s.role == "bartender"
+            if isBar {
+                let pending = game.orders.filter { !$0.done && !$0.prepared && $0.atBar }
+                if let order = pending.sorted(by: { $0.progress < $1.progress }).first {
+                    s.order = order
+                    order.staff = s
+                    order.progress += dt * Double(game.speed) * speedMult * 0.8
+                    if order.progress >= Double(order.item.price) { order.prepared = true }
+                }
+            } else {
+                let pending = game.orders.filter { !$0.done && $0.prepared }
+                if let order = pending.sorted(by: { $0.progress < $1.progress }).first {
+                    s.order = order
+                    order.staff = s
+                    order.progress += dt * Double(game.speed) * speedMult * 1.0
+                    if order.progress >= Double(order.item.price) { order.done = true; order.delivered = true }
+                }
             }
         }
         // staff walk toward the order they serve (visual only)
