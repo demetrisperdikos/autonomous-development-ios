@@ -25,6 +25,7 @@ final class Simulation {
             updateCustomers(dt)
             updateStaff(dt)
         }
+        game.objectWillChange.send()
         game.sceneTick?()
     }
 
@@ -91,6 +92,11 @@ final class Simulation {
                     c.state = .seekingSeat
                     c.timer = 0
                 }
+            case .sitting:
+                if c.timer > 1.0 {
+                    c.state = .ordering
+                    c.timer = 0
+                }
             case .seekingSeat:
                 if let seat = findSeat(c) {
                     c.seat = seat
@@ -103,7 +109,7 @@ final class Simulation {
                 }
             case .walkingToSeat:
                 if walkToward(c, target: seatPoint(c.seat), dt) {
-                    c.state = .ordering
+                    c.state = .sitting
                     c.timer = 0
                 }
             case .ordering:
@@ -114,6 +120,7 @@ final class Simulation {
                         c.state = .waiting
                         c.timer = 0
                     } else {
+                        // nothing in stock: complain and leave
                         c.state = .complaining
                         c.timer = 0
                     }
@@ -128,19 +135,31 @@ final class Simulation {
                 }
             case .consuming:
                 if c.timer > 4.0 {
-                    c.state = .paying
-                    c.timer = 0
+                    // nobles sometimes order a second round
+                    if c.klass >= 2 && c.timer < 5.0 && Double.random(in: 0...1) < 0.4 {
+                        if let order = makeOrder(c) {
+                            game.orders.append(order)
+                            c.order = order
+                            c.state = .waiting
+                            c.timer = 0
+                        }
+                    } else {
+                        c.state = .paying
+                        c.timer = 0
+                    }
                 }
             case .paying:
                 if let order = c.order {
                     game.earn(order.item.price)
                     c.paid = order.item.price
                     game.orders.removeAll { $0.id == order.id }
+                    c.satisfaction = min(1.0, c.satisfaction + 0.2)
                 }
                 c.state = .leaving
                 c.timer = 0
             case .complaining:
                 if c.timer > 2.0 {
+                    c.satisfaction = max(0.0, c.satisfaction - 0.3)
                     c.state = .leaving
                     c.timer = 0
                 }
@@ -191,6 +210,7 @@ final class Simulation {
 
     private func walkToward(_ c: Customer, target: CGPoint, dt: Double) -> Bool {
         let speed = 1.6 * dt * Double(game?.speed ?? 1)
+        // customers walk straight toward the target (grid is open)
         let dx = target.x - c.pos.x
         let dz = target.z - c.pos.z
         let dist = sqrt(dx * dx + dz * dz)
@@ -213,12 +233,10 @@ final class Simulation {
         if candidates.isEmpty { candidates = menu }
         // filter by budget and supply
         let affordable = candidates.filter { $0.price <= c.budget && supplyCount(game, $0.supplyKey) > 0 }
-        let item = affordable.randomElement() ?? candidates.first
-        guard let item = item else { return nil }
+        guard let item = affordable.randomElement() ?? candidates.first else { return nil }
         // consume supply
         consumeSupply(game, item.supplyKey)
-        let order = Order(item: item, customer: c)
-        order.atBar = !item.isFood   // drinks at bar, food at kitchen
+        let order = Order(item: item, customer: c, floor: c.floor, atBar: !item.isFood)
         return order
     }
 
@@ -229,7 +247,8 @@ final class Simulation {
         case "mead": return game.supply.mead
         case "bread": return game.supply.bread
         case "stew": return game.supply.stew
-        default: return game.supply.pie
+        case "pie": return game.supply.pie
+        default: return 0
         }
     }
 
@@ -240,7 +259,8 @@ final class Simulation {
         case "mead": game.supply.mead -= 1
         case "bread": game.supply.bread -= 1
         case "stew": game.supply.stew -= 1
-        default: game.supply.pie -= 1
+        case "pie": game.supply.pie -= 1
+        default: break
         }
     }
 
@@ -248,10 +268,12 @@ final class Simulation {
     private func updateStaff(_ dt: Double) {
         guard let game = game else { return }
         let speedMult = game.research.fasterStaff ? 1.25 : 1.0
-        for i in game.orders.indices where !game.orders[i].done {
-            let order = game.orders[i]
-            let hasStaff = game.staff.contains { $0.role == (order.atBar ? "bartender" : "waitress") }
-            if !hasStaff { continue }
+        // each staff member works on the oldest unfinished order of their kind
+        for s in game.staff {
+            let role = s.role
+            let pending = game.orders.filter { !$0.done && $0.atBar == (role == "bartender") }
+            guard let order = pending.sorted(by: { $0.progress < $1.progress }).first else { continue }
+            order.staff = s
             order.progress += dt * Double(game.speed) * speedMult * (order.item.isFood ? 0.5 : 0.8)
             if order.progress >= Double(order.item.price) {
                 order.done = true
@@ -263,11 +285,9 @@ final class Simulation {
         // free seats of customers who have left their seat
         for i in game.customers.indices {
             let c = game.customers[i]
-            if c.state == .paying || c.state == .leaving || c.state == .complaining {
-                if let seat = c.seat, c.seatIndex < seat.seatTaken.count {
-                    seat.seatTaken[c.seatIndex] = false
-                    game.customers[i].seat = nil
-                }
+            if c.state == .paying || c.state == .leaving || c.state == .complaining, let seat = c.seat, c.seatIndex < seat.seatTaken.count {
+                seat.seatTaken[c.seatIndex] = false
+                game.customers[i].seat = nil
             }
         }
     }
