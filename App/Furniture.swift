@@ -164,7 +164,7 @@ enum FurnitureKind: String, Codable, CaseIterable {
     }
 
     /// Grid cells occupied at the current rotation (relative to gx, gy).
-    func cells(gx: Int, gy: Int, rot: Int) -> [(Int, Int)] {
+    func cells() -> [(Int, Int)] {
         let (w, h) = size
         let rw = rot % 2 == 1 ? h : w
         let rh = rot % 2 == 1 ? w : h

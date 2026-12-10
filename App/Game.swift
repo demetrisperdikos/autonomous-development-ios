@@ -37,7 +37,7 @@ final class Game: ObservableObject {
 
     init() {
         // default tavern: 12x9 ground floor, walls around, one door
-        var f = TavernFloor(width: 12, depth: 9, built: true)
+        let f = TavernFloor(width: 12, depth: 9, built: true)
         f.walls = Array(repeating: Array(repeating: WallCell(kind: 0), count: 12), count: 9)
         f.walls[4][0] = WallCell(kind: 1)   // entrance on south wall
         floors = [f]
@@ -77,7 +77,7 @@ final class Game: ObservableObject {
     }
 
     func furnitureAt(_ floor: Int, _ gx: Int, _ gy: Int) -> Furniture? {
-        furniture.first { $0.floor == floor && $0.cells(gx: $0.gx, gy: $0.gy, rot: $0.rot).contains((gx, gy)) }
+        furniture.first { $0.floor == floor && $0.cells().contains((gx, gy)) }
     }
 
     func stairsAt(_ floor: Int, _ gx: Int, _ gy: Int) -> Stairs? {
@@ -86,7 +86,7 @@ final class Game: ObservableObject {
 
     func canPlace(_ kind: FurnitureKind, floor: Int, gx: Int, gy: Int, rot: Int) -> Bool {
         guard isBuilt(floor, gx, gy) else { return false }
-        let cs = Furniture(kind: kind, floor: floor, gx: gx, gy: gy, rot: rot).cells(gx: gx, gy: gy, rot: rot)
+        let cs = Furniture(kind: kind, floor: floor, gx: gx, gy: gy, rot: rot).cells()
         for (x, y) in cs {
             guard isBuilt(floor, x, y) else { return false }
             if let wk = wallAt(floor, x, y), wk != 0 { return false }   // door/window cells stay free
@@ -123,12 +123,12 @@ final class Game: ObservableObject {
         var nf = f
         nf.gx = gx; nf.gy = gy; nf.rot = rot
         let others = furniture.filter { $0.id != f.id && $0.floor == f.floor }
-        let cs = f.cells(gx: gx, gy: gy, rot: rot)
+        let cs = f.cells()
         for (x, y) in cs {
             guard isBuilt(f.floor, x, y) else { return false }
             if let wk = wallAt(f.floor, x, y), wk != 0 { return false }
             if stairsAt(f.floor, x, y) != nil { return false }
-            if others.contains(where: { $0.floor == f.floor && $0.cells(gx: $0.gx, gy: $0.gy, rot: $0.rot).contains((x, y)) }) { return false }
+            if others.contains(where: { $0.floor == f.floor && $0.cells().contains((x, y)) }) { return false }
         }
         f.gx = gx; f.gy = gy; f.rot = rot
         save()
@@ -311,7 +311,7 @@ final class Game: ObservableObject {
     func save() {
         let data = SaveData(gold: gold, day: day, minutes: minutes, open: open,
                             floors: floors, furniture: furniture, stairs: stairs,
-                            supply: supply, research: research, staff: staff,
+                            supply: supply, research: research, staff: staff.map { StaffRecord(name: $0.name, role: $0.role, wage: $0.wage) },
                             prestige: prestige, totalRevenue: totalRevenue, lastReport: lastReport)
         if let encoded = try? JSONEncoder().encode(data) {
             UserDefaults.standard.set(encoded, forKey: "tavernSave")
