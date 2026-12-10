@@ -32,7 +32,9 @@ final class Simulation {
     private func spawn(_ dt: Double) {
         guard let game = game else { return }
         let rate = 0.02 + Double(game.prestige) * 0.004   // customers per second
-        spawnAccumulator += rate * dt * Double(game.speed)
+        let hour = Double(game.minutes) / 60.0
+        let rush = (hour >= 11 && hour < 14) || (hour >= 18 && hour < 22) ? 1.8 : 1.0
+        spawnAccumulator += rate * rush * dt * Double(game.speed)
         while spawnAccumulator >= 1.0 {
             spawnAccumulator -= 1.0
             if game.customers.count < game.capacity() {
@@ -43,12 +45,16 @@ final class Simulation {
 
     private func spawnCustomer() {
         guard let game = game else { return }
+        let used = Set(game.customers.map { $0.name })
         let names = ["Aldric", "Bran", "Cett", "Dunstan", "Eadric", "Fina", "Godwin", "Hilda",
                      "Ivo", "Jarrow", "Kenna", "Leofric", "Maud", "Oswin", "Rolf", "Sibyl",
                      "Tynmar", "Wulf", "Ymma", "Aelfric", "Beorna", "Cynric", "Edburh", "Flook",
-                     "Guthrun", "Healfdene", "Offa", "Thrym", "Weorth", "Wyn"]
-        let name = names.randomElement() ?? "Wanderer"
-        let klass = Int.random(in: 0...2)
+                     "Guthrun", "Healfdene", "Offa", "Thrym", "Weorth", "Wyn",
+                     "Aella", "Cedric", "Dina", "Egert", "Frida", "Gervase", "Hodge", "Isolde",
+                     "Jose", "Kitty", "Lambert", "Mabel", "Natty", "Ostro", "Pernel", "Quina",
+                     "Rowland", "Sanchia", "Tibba", "Ursel", "Victor", "Wido", "Ybbi", "Zoe"]
+        let name = names.filter { !used.contains($0) }.randomElement() ?? "Wanderer \(game.customers.count + 1)"
+        let klass = Int.random(in: 0...3)
         let c = Customer(name: name, appearance: Int.random(in: 0...5), klass: klass)
         // entrance: first door on floor 0
         let door = findDoor(floor: 0)
@@ -169,7 +175,7 @@ final class Simulation {
 
     private func seatPoint(_ f: Furniture?) -> CGPoint {
         guard let f = f, let game = game else { return CGPoint(x: 2, z: 2) }
-        let (w, _) = game.footprint(f)
+        let w = f.kind.width
         let idx = min(f.seatIndex, max(0, f.kind.seatCount - 1))
         // seat positions spread along the furniture
         let sx = Double(f.gx) + Double(idx % w) + 0.5
@@ -243,7 +249,8 @@ final class Simulation {
     private func updateStaff(_ dt: Double) {
         guard let game = game else { return }
         let speedMult = game.research.fasterStaff ? 1.25 : 1.0
-        for order in game.orders where !order.done {
+        for i in game.orders.indices where !game.orders[i].done {
+            let order = game.orders[i]
             let hasStaff = game.staff.contains { $0.role == (order.atBar ? "bartender" : "waitress") }
             if !hasStaff { continue }
             order.progress += dt * Double(game.speed) * speedMult * (order.item.isFood ? 0.5 : 0.8)
@@ -255,10 +262,13 @@ final class Simulation {
         // drop finished orders whose customer has already paid
         game.orders.removeAll { $0.done && $0.customer.state == .paying }
         // free seats of customers who have left their seat
-        for c in game.customers where c.state == .paying || c.state == .leaving || c.state == .complaining {
-            if let seat = c.seat, c.seatIndex < seat.seatTaken.count {
-                seat.seatTaken[c.seatIndex] = false
-                c.seat = nil
+        for i in game.customers.indices {
+            let c = game.customers[i]
+            if c.state == .paying || c.state == .leaving || c.state == .complaining {
+                if let seat = c.seat, c.seatIndex < seat.seatTaken.count {
+                    seat.seatTaken[c.seatIndex] = false
+                    game.customers[i].seat = nil
+                }
             }
         }
     }
