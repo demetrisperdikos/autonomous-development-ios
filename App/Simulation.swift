@@ -213,6 +213,14 @@ final class Simulation {
         return CGPoint(x: 0.5, z: 0.5)
     }
 
+    private func barPoint() -> CGPoint {
+        guard let game = game else { return CGPoint(x: 2, z: 2) }
+        if let bar = game.furniture.first(where: { $0.kind.name == "Bar Counter" }) {
+            return CGPoint(x: Double(bar.gx) + 0.5, z: Double(bar.gy) + 0.5)
+        }
+        return CGPoint(x: 2, z: 2)
+    }
+
     private func walkToward(_ c: Customer, target: CGPoint, dt: Double) -> Bool {
         let speed = 1.6 * dt * Double(game?.speed ?? 1)
         // customers walk straight toward the target (grid is open)
@@ -283,6 +291,20 @@ final class Simulation {
             if order.progress >= Double(order.item.price) {
                 order.done = true
                 order.delivered = true
+            }
+        }
+        // staff walk toward the order they serve (visual only)
+        for s in game.staff {
+            guard let order = s.order ?? game.orders.first(where: { !$0.done && $0.staff?.id == s.id }) else { continue }
+            let target = order.atBar ? barPoint() : CGPoint(x: Double(order.customer.pos.x), z: Double(order.customer.pos.z))
+            let speed = 1.8 * dt * Double(game.speed)
+            let dx = target.x - s.pos.x, dz = target.z - s.pos.z
+            let dist = sqrt(dx * dx + dz * dz)
+            if dist > 0.05 {
+                let step = min(speed, dist)
+                s.pos.x += dx / dist * step
+                s.pos.z += dz / dist * step
+                s.heading = atan2(dz, dx)
             }
         }
         // drop finished orders whose customer has already paid

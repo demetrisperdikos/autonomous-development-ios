@@ -29,6 +29,7 @@ final class Customer {
     var pathIndex = 0
     var timer: Double = 0
     var paid = 0
+    var rounds = 0
     var arrived = false
     var node: SCNNode?   // set by scene
 
