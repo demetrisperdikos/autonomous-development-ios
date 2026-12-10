@@ -95,7 +95,7 @@ final class Game: ObservableObject {
         }
         if kind.wallMounted {
             // must touch a solid wall cell
-            let touches = cs.contains { wallAt(floor, $0.0, $0.1) == 0 }
+            let touches = cs.contains { wallAt(floor, $0.0, $0.1) != 0 }
             if !touches { return false }
         }
         return true

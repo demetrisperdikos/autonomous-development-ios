@@ -16,9 +16,87 @@ struct SceneContainer: View {
     @ObservedObject var vm: SceneVM
 
     var body: some View {
-        SCNView(frame: .zero)
-            .gesture(vm.panGesture.simultaneously(with: vm.zoomGesture))
-            .onAppear { vm.attach(game) }
+        SceneUIView(game: game, vm: vm)
+    }
+}
+
+/// UIKit SCNView wrapped in SwiftUI so pan/pinch/rotate gestures work.
+struct SceneUIView: UIViewRepresentable {
+    let game: Game
+    let vm: SceneVM
+
+    func makeUIView(context: Context) -> SCNView {
+        let v = SCNView()
+        v.scene = vm.scene
+        v.allowsCameraControl = false
+        v.antialiasingMode = .multisampling4X
+        v.autoenablesDefaultLighting = false
+        v.backgroundColor = UIColor(red: 0.08, green: 0.09, blue: 0.14, alpha: 1)
+        v.isOpaque = true
+
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan(_:)))
+        let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinch(_:)))
+        let rotate = UIRotationGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.rotate(_:)))
+        pan.maximumNumberOfTouches = 1
+        pinch.maximumNumberOfTouches = 2
+        rotate.maximumNumberOfTouches = 2
+        v.addGestureRecognizer(pan)
+        v.addGestureRecognizer(pinch)
+        v.addGestureRecognizer(rotate)
+
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap(_:)))
+        tap.numberOfTapsRequired = 1
+        v.addGestureRecognizer(tap)
+        tap.require(toFail: pan)
+
+        vm.attach(game, view: v)
+        return v
+    }
+
+    func updateUIView(_ uiView: SCNView, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(vm: vm) }
+
+    final class Coordinator: NSObject {
+        let vm: SceneVM
+        init(vm: SceneVM) { self.vm = vm }
+
+        @objc func pan(_ g: UIPanGestureRecognizer) {
+            guard let v = g.view as? SCNView else { return }
+            let t = g.translation(in: v)
+            vm.panBy(dx: Double(t.x) * 0.01 / vm.zoom, dy: -Double(t.y) * 0.01 / vm.zoom)
+            g.setTranslation(.zero, in: v)
+        }
+
+        @objc func pinch(_ g: UIPinchGestureRecognizer) {
+            vm.setZoom(vm.zoom * Double(g.scale))
+            g.scale = 1.0
+        }
+
+        @objc func rotate(_ g: UIRotationGestureRecognizer) {
+            vm.rotateBy(Double(g.rotation))
+            g.rotation = 0
+        }
+
+        @objc func tap(_ g: UITapGestureRecognizer) {
+            guard let v = g.view as? SCNView, let game = vm.game else { return }
+            let p = g.location(in: v)
+            let hits = v.hitTest(p, nil)
+            guard let hit = hits.first else { return }
+            let node = hit.node
+            var cur: SCNNode? = node
+            while let c = cur {
+                if let name = c.name, name.hasPrefix("furn_") {
+                    let idStr = name.dropFirst(5)
+                    if let uuid = UUID(uuidString: idStr), let f = game.furniture.first(where: { $0.id == uuid }) {
+                        game.selected = f
+                        return
+                    }
+                }
+                cur = c.parent
+            }
+            game.selected = nil
+        }
     }
 }
 
