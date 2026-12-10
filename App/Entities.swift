@@ -6,7 +6,7 @@ final class Customer {
     let id = UUID()
     let name: String
     let appearance: Int          // 0..5, drives colour + body size
-    let klass: Int               // 0 poor, 1 merchant, 2 noble
+    let klass: Int               // 0 poor, 1 merchant, 2 noble, 3 traveller
     var budget: Int
     var hunger: Double
     var thirst: Double
@@ -39,6 +39,7 @@ final class Customer {
         switch klass {
         case 1: budget = 30 + Int.random(in: 0...20); prefersFood = Bool.random()
         case 2: budget = 60 + Int.random(in: 0...40); prefersFood = Bool.random()
+        case 3: budget = 20 + Int.random(in: 0...15); prefersFood = Bool.random()
         default: budget = 12 + Int.random(in: 0...10); prefersFood = Bool.random()
         }
         hunger = Double.random(in: 0.3...1.0)
@@ -60,7 +61,7 @@ final class Order {
     var delivered = false
     var staff: StaffRuntime?
 
-    init(item: MenuItem, customer: Customer, floor: Int, atBar: Bool) {
+    init(item: MenuItem, customer: Customer, floor: Int = 0, atBar: Bool = false) {
         self.item = item
         self.customer = customer
         self.floor = floor

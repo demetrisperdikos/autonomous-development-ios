@@ -57,8 +57,7 @@ final class Simulation {
         let klass = Int.random(in: 0...3)
         let c = Customer(name: name, appearance: Int.random(in: 0...5), klass: klass)
         // entrance: first door on floor 0
-        let door = findDoor(floor: 0)
-        if let d = door {
+        if let d = findDoor(floor: 0) {
             c.pos = CGPoint(x: Double(d.gx) + 0.5, z: Double(d.gy) + 0.5)
         } else {
             c.pos = CGPoint(x: 0.5, z: 0.5)
@@ -157,7 +156,7 @@ final class Simulation {
 
     private func findSeat(_ c: Customer) -> Furniture? {
         guard let game = game else { return nil }
-        let seatables = game.furniture.filter { $0.kind.seatCount > 0 && $0.floor == 0 }
+        let seatables = game.furniture.filter { $0.kind.seatCount > 0 && $0.floor == c.floor }
         for f in seatables {
             // first free seat index
             var idx = -1
