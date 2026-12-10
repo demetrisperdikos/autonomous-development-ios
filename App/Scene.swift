@@ -16,7 +16,7 @@ struct SceneContainer: View {
     @ObservedObject var vm: SceneVM
 
     var body: some View {
-        SCNView(frame: .zero, options: SCNOptions([.antialiasingEnabled]))
+        SCNView(frame: .zero)
             .gesture(vm.panGesture.simultaneously(with: vm.zoomGesture))
             .onAppear { vm.attach(game) }
     }
@@ -65,7 +65,7 @@ final class SceneVM: ObservableObject {
 
     // ---------- scene construction ----------
     func buildScene() {
-        scene.background.contents = UIColor(red: 0.08, green: 0.09, blue: 0.14)
+        scene.background.contents = UIColor(red: 0.08, green: 0.09, blue: 0.14, alpha: 1)
 
         let cam = SCNNode()
         cam.camera = SCNCamera()
@@ -79,7 +79,7 @@ final class SceneVM: ObservableObject {
         sun.light = SCNLight()
         sun.light?.type = .directional
         sun.light?.intensity = 900
-        sun.light?.color = UIColor(red: 1.0, green: 0.9, blue: 0.75)
+        sun.light?.color = UIColor(red: 1.0, green: 0.9, blue: 0.75, alpha: 1)
         sun.light?.castsShadow = true
         sunLight = sun
         scene.rootNode.addChildNode(sun)
@@ -88,7 +88,7 @@ final class SceneVM: ObservableObject {
         amb.light = SCNLight()
         amb.light?.type = .ambient
         amb.light?.intensity = 300
-        amb.light?.color = UIColor(red: 0.5, green: 0.55, blue: 0.7)
+        amb.light?.color = UIColor(red: 0.5, green: 0.55, blue: 0.7, alpha: 1)
         ambientLight = amb
         scene.rootNode.addChildNode(amb)
 

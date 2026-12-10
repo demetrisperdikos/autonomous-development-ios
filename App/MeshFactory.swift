@@ -164,7 +164,7 @@ enum MeshFactory {
     }
 
     static func barrel(_ color: UIColor) -> SCNNode {
-        let body = cyl(0.32, 0.8, mat(color, rough: 0.75), 14)
+        let body = cyl(0.32, 0.8, mat(color, rough: 0.75))
         body.position.y = 0.4
         let hoop1 = SCNNode(geometry: SCNTorus(ringRadius: 0.33, pipeRadius: 0.03))
         hoop1.geometry?.firstMaterial = mat(iron, rough: 0.4, metal: 0.7)
