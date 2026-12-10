@@ -46,77 +46,19 @@ final class Game: ObservableObject {
         furniture.append(Furniture(kind: .smallTable, floor: 0, gx: 9, gy: 3, rot: 0))
         furniture.append(Furniture(kind: .bench, floor: 0, gx: 6, gy: 4, rot: 0))
         furniture.append(Furniture(kind: .bench, floor: 0, gx: 9, gy: 4, rot: 0))
-        furniture.append(Furniture(kind: .aleBarrel, floor: 0, gx: 1, gy: 2, rot: 0))
+        furniture.append(Furniture(kind: .fireplace, floor: 0, gx: 10, gy: 0, rot: 0))
+        furniture.append(Furniture(kind: .aleBarrel, floor: 0, gx: 1, gy: 0, rot: 0))
+        furniture.append(Furniture(kind: .cookingStation, floor: 0, gx: 3, gy: 0, rot: 0))
         furniture.append(Furniture(kind: .candle, floor: 0, gx: 5, gy: 1, rot: 0))
+        furniture.append(Furniture(kind: .rug, floor: 0, gx: 6, gy: 5, rot: 0))
         recomputePrestige()
-    }
-
-    func recomputePrestige() {
-        prestige = furniture.reduce(0) { $0 + $1.kind.prestige }
-    }
-
-    func start() {
-        load()
-    }
-
-    // ---------- time ----------
-    func tick(dt: Double) {
-        let gameMinutes = dt * 60.0 * Double(speed)   // 1 real second = 1 game minute at speed 1
-        minutes += Int(gameMinutes)
-        if minutes >= 24 * 60 {
-            minutes -= 24 * 60
-            day += 1
-        }
-        // open hours 06:00 - 22:00
-        let wasOpen = open
-        open = minutes >= 6 * 60 && minutes < 22 * 60
-        if wasOpen && !open { endDay() }
-    }
-
-    func endDay() {
-        let wages = staff.reduce(0) { $0 + $1.wage }
-        gold -= wages
-        let report = DayReport(day: day, revenue: dayRevenue, wages: wages,
-                              restockCost: dayRestock, customers: dayCustomers,
-                              profit: dayRevenue - wages - dayRestock)
-        lastReport = report
-        dayRevenue = 0
-        dayCustomers = 0
-        dayRestock = 0
-        save()
-    }
-
-    // ---------- money ----------
-    func earn(_ amount: Int) {
-        gold += amount
-        dayRevenue += amount
-        totalRevenue += amount
-    }
-
-    func spend(_ amount: Int) -> Bool {
-        guard gold >= amount else { return false }
-        gold -= amount
-        return true
-    }
-
-    // ---------- construction ----------
-    func footprint(_ f: Furniture) -> (Int, Int) {
-        let (w, h) = f.kind.size
-        return f.rot % 2 == 0 ? (w, h) : (h, w)
-    }
-
-    func cells(_ f: Furniture) -> [(Int, Int)] {
-        let (w, h) = footprint(f)
-        var out = [(Int, Int)]()
-        for dx in 0..<w { for dy in 0..<h { out.append((f.gx + dx, f.gy + dy)) } }
-        return out
     }
 
     func floor(_ i: Int) -> TavernFloor? { i >= 0 && i < floors.count ? floors[i] : nil }
 
     func isBuilt(_ floor: Int, _ gx: Int, _ gy: Int) -> Bool {
-        guard let f = floor(floor) else { return false }
-        return f.built && gx >= 0 && gx < f.width && gy >= 0 && gy < f.depth
+        guard let f = floor(floor), gy >= 0, gy < f.depth, gx >= 0, gx < f.width else { return false }
+        return f.built
     }
 
     func wallAt(_ floor: Int, _ gx: Int, _ gy: Int) -> Int? {
@@ -125,7 +67,7 @@ final class Game: ObservableObject {
     }
 
     func furnitureAt(_ floor: Int, _ gx: Int, _ gy: Int) -> Furniture? {
-        furniture.first { $0.floor == floor && $0.kind.size != (0, 0) && cells($0).contains((gx, gy)) }
+        furniture.first { $0.floor == floor && cells($0).contains((gx, gy)) }
     }
 
     func stairsAt(_ floor: Int, _ gx: Int, _ gy: Int) -> Stairs? {
@@ -265,16 +207,75 @@ final class Game: ObservableObject {
     }
 
     // ---------- research ----------
-    func researchItem(_ r: Research, which: String) -> Bool {
-        let cost = 250
-        guard spend(cost) else { return false }
-        switch which {
-        case "biggerCell": research.biggerCell = true
-        case "fasterStaff": research.fasterStaff = true
-        case "cozyDecor": research.cozyDecor = true
+    func researchBuy(_ key: String) -> Bool {
+        switch key {
+        case "biggerCell":
+            guard spend(150) else { return false }
+            research.biggerCell = true
+        case "fasterStaff":
+            guard spend(200) else { return false }
+            research.fasterStaff = true
+        case "cozyDecor":
+            guard spend(120) else { return false }
+            research.cozyDecor = true
+        default: return false
         }
         save()
         return true
+    }
+
+    // ---------- money ----------
+    func spend(_ amount: Int) -> Bool {
+        guard gold >= amount else { return false }
+        gold -= amount
+        return true
+    }
+
+    func earn(_ amount: Int) {
+        gold += amount
+        dayRevenue += amount
+        totalRevenue += amount
+    }
+
+    func capacity() -> Int {
+        var seats = 0
+        for f in furniture where f.kind.seatCount > 0 { seats += f.kind.seatCount }
+        if research.biggerCell { seats += 2 }
+        return seats
+    }
+
+    func recomputePrestige() {
+        var p = 0
+        for f in furniture { p += f.kind.prestige }
+        if research.cozyDecor { p = Int(Double(p) * 1.5) }
+        prestige = p
+    }
+
+    // ---------- day cycle ----------
+    func tick(dt: Double) {
+        let gameMinutesPerSecond = 6.0 * Double(speed)   // 6 game-minutes per real second at speed 1
+        minutes += gameMinutesPerSecond * dt
+        if minutes >= 22 * 60 {   // closing time
+            endDay()
+        }
+    }
+
+    func endDay() {
+        let wages = staff.reduce(0) { $0 + $1.wage }
+        gold -= wages
+        let report = DayReport(day: day, revenue: dayRevenue, wages: wages,
+                              restockCost: dayRestock, customers: dayCustomers,
+                              profit: dayRevenue - wages - dayRestock)
+        lastReport = report
+        day = day + 1
+        minutes = 6 * 60
+        dayRevenue = 0
+        dayCustomers = 0
+        dayRestock = 0
+        customers.removeAll()
+        orders.removeAll()
+        for f in furniture { f.seatTaken = Array(repeating: false, count: f.kind.seatCount) }
+        save()
     }
 
     // ---------- save ----------
@@ -283,24 +284,17 @@ final class Game: ObservableObject {
                             floors: floors, furniture: furniture, stairs: stairs,
                             supply: supply, research: research, staff: staff,
                             prestige: prestige, totalRevenue: totalRevenue, lastReport: lastReport)
-        if let json = try? JSONEncoder().encode(data) {
-            UserDefaults.standard.set(json, forKey: "tavern-save")
+        if let encoded = try? JSONEncoder().encode(data) {
+            UserDefaults.standard.set(encoded, forKey: "tavernSave")
         }
     }
 
     func load() {
-        guard let json = UserDefaults.standard.data(forKey: "tavern-save"),
-              let data = try? JSONDecoder().decode(SaveData.self, from: json) else { return }
+        guard let encoded = UserDefaults.standard.data(forKey: "tavernSave"),
+              let data = try? JSONDecoder().decode(SaveData.self, from: encoded) else { return }
         gold = data.gold; day = data.day; minutes = data.minutes; open = data.open
         floors = data.floors; furniture = data.furniture; stairs = data.stairs
         supply = data.supply; research = data.research; staff = data.staff
         prestige = data.prestige; totalRevenue = data.totalRevenue; lastReport = data.lastReport
-    }
-
-    func capacity() -> Int {
-        let seats = furniture.reduce(0) { $0 + $1.kind.seatCount }
-        let beds = furniture.filter { $0.kind == .singleBed || $0.kind == .doubleBed }.count
-        let base = seats + beds * 2
-        return research.biggerCell ? base + 4 : base
     }
 }

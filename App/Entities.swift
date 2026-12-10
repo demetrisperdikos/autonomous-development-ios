@@ -1,13 +1,13 @@
 import Foundation
 import SceneKit
 
-/// A customer: independent entity with its own state machine.
+/// A customer: an independently simulated entity with a state machine.
 final class Customer {
     let id = UUID()
     let name: String
-    let appearance: Int          // 0..5 palette variant
-    let klass: Int               // 0 common, 1 merchant, 2 noble
-    let budget: Int
+    let appearance: Int          // 0..5, drives colour + body size
+    let klass: Int               // 0 poor, 1 merchant, 2 noble
+    var budget: Int
     var hunger: Double
     var thirst: Double
     var patience: Double
@@ -59,4 +59,27 @@ final class Order {
     var done = false
     var delivered = false
     var staff: StaffMember?
+}
+
+/// A staff member: bartender or waitress, with a simple job state machine.
+final class StaffMember {
+    let id = UUID()
+    let name: String
+    let role: String          // "bartender" or "waitress"
+    let wage: Int
+    var pos: CGPoint = .zero
+    var floor = 0
+    var heading: CGFloat = 0
+    var node: SCNNode?
+
+    enum Job: String { case idle, toBar, toTable, preparing, delivering }
+    var job: Job = .idle
+    var order: Order?
+    var timer: Double = 0
+
+    init(name: String, role: String, wage: Int) {
+        self.name = name
+        self.role = role
+        self.wage = wage
+    }
 }
