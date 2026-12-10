@@ -331,5 +331,6 @@ final class Game: ObservableObject {
         supply = data.supply; research = data.research
         staff = data.staff.map { StaffRuntime(name: $0.name, role: $0.role, wage: $0.wage) }
         prestige = data.prestige; totalRevenue = data.totalRevenue; lastReport = data.lastReport
+        return true
     }
 }
