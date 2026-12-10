@@ -123,14 +123,16 @@ final class Game: ObservableObject {
         var nf = f
         nf.gx = gx; nf.gy = gy; nf.rot = rot
         let others = furniture.filter { $0.id != f.id && $0.floor == f.floor }
-        let cs = f.cells()
+        let cs = nf.cells()
         for (x, y) in cs {
-            guard isBuilt(f.floor, x, y) else { return false }
-            if let wk = wallAt(f.floor, x, y), wk != 0 { return false }
-            if stairsAt(f.floor, x, y) != nil { return false }
-            if others.contains(where: { $0.floor == f.floor && $0.cells().contains((x, y)) }) { return false }
+            guard isBuilt(nf.floor, x, y) else { return false }
+            if let wk = wallAt(nf.floor, x, y), wk != 0 { return false }
+            if stairsAt(nf.floor, x, y) != nil { return false }
+            if others.contains(where: { $0.floor == nf.floor && $0.cells().contains((x, y)) }) { return false }
         }
-        f.gx = gx; f.gy = gy; f.rot = rot
+        if let idx = furniture.firstIndex(where: { $0.id == f.id }) {
+            furniture[idx] = nf
+        }
         save()
         return true
     }

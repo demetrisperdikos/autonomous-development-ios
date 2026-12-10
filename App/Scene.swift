@@ -16,9 +16,8 @@ struct SceneContainer: View {
     @ObservedObject var vm: SceneVM
 
     var body: some View {
-        SCNView(frame: .zero, options: [.antialiasingEnabled])
-            .gesture(vm.panGesture)
-            .gesture(vm.zoomGesture)
+        SCNView(frame: .zero, options: SCNOptions([.antialiasingEnabled]))
+            .gesture(vm.panGesture.simultaneously(with: vm.zoomGesture))
             .onAppear { vm.attach(game) }
     }
 }
@@ -46,7 +45,7 @@ final class SceneVM: ObservableObject {
             .onChanged { v in
                 self.panOffset.x += Double(v.translation.width) * 0.01 / zoom
                 self.panOffset.y -= Double(v.translation.height) * 0.01 / zoom
-                self.updateCamera()
+                self.self.updateCamera()
             }
     }
 
@@ -54,7 +53,7 @@ final class SceneVM: ObservableObject {
         MagnificationGesture()
             .onChanged { v in
                 self.zoom = max(0.5, min(3.0, self.zoom * Double(v)))
-                self.updateCamera()
+                self.self.updateCamera()
             }
     }
 
@@ -74,7 +73,7 @@ final class SceneVM: ObservableObject {
         cam.camera?.fieldOfView = 30
         cameraNode = cam
         scene.rootNode.addChildNode(cam)
-        self.updateCamera()
+        self.self.updateCamera()
 
         let sun = SCNNode()
         sun.light = SCNLight()
@@ -284,7 +283,7 @@ final class SceneVM: ObservableObject {
         }
     }
 
-    func updateCamera() {
+    func self.updateCamera() {
         let dist: CGFloat = 30
         let x = panOffset.x + dist * cos(yaw) * cos(pitch)
         let z = panOffset.y + dist * sin(yaw) * cos(pitch)

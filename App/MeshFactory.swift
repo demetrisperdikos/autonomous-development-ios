@@ -37,7 +37,7 @@ enum MeshFactory {
     }
 
     static func cyl(_ r: CGFloat, _ h: CGFloat, _ m: SCNMaterial, segments: Int = 12) -> SCNNode {
-        let n = SCNNode(geometry: SCNCylinder(radius: r, height: h, segmentCount: segments))
+        let n = SCNNode(geometry: SCNCylinder(radius: r, height: h, radialSegmentCount: segments))
         n.geometry?.firstMaterial = m
         n.castsShadow = true
         return n
@@ -166,10 +166,10 @@ enum MeshFactory {
     static func barrel(_ color: UIColor) -> SCNNode {
         let body = cyl(0.32, 0.8, mat(color, rough: 0.75), 14)
         body.position.y = 0.4
-        let hoop1 = SCNNode(geometry: SCNTorus(ringRadius: 0.33, pipeRadius: 0.03))
+        let hoop1 = SCNNode(geometry: SCNTorus(ringRadius: 0.33, pipeRadius: 0.03, radialSegmentCount: 16))
         hoop1.geometry?.firstMaterial = mat(iron, rough: 0.4, metal: 0.7)
         hoop1.position.y = 0.6
-        let hoop2 = SCNNode(geometry: SCNTorus(ringRadius: 0.33, pipeRadius: 0.03))
+        let hoop2 = SCNNode(geometry: SCNTorus(ringRadius: 0.33, pipeRadius: 0.03, radialSegmentCount: 16))
         hoop2.geometry?.firstMaterial = mat(iron, rough: 0.4, metal: 0.7)
         hoop2.position.y = 0.2
         return group(body, hoop1, hoop2)
